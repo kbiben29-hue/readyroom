@@ -54,9 +54,9 @@ export function HeadBar({
 	const mine = state.players[viewer]
 	const phase = state.phase.k
 	const pending = state.pendingChoice !== null || botToMove !== null
+	const unusedActions = active?.actions.available ?? 0
 	// nothing left to spend: the one obvious next move is ending the step
-	const outOfActions =
-		phase === 'ACTION' && !pending && (active?.actions.available ?? 0) === 0
+	const outOfActions = phase === 'ACTION' && !pending && unusedActions === 0
 	// every legal move in one list (O, or the button beside the primary step)
 	const [ordersOpen, setOrdersOpen] = useState(false)
 	const orders = orderCount(useViewerLegal())
@@ -83,11 +83,18 @@ export function HeadBar({
 		}
 	}, [pending, phase])
 
+	const warnsOnEnd = action?.kind === 'endTurn' && unusedActions > 0
+	const showEndWarning = warnsOnEnd && confirmEnd
+	useEffect(() => {
+		if (!confirmEnd) return
+		const timer = window.setTimeout(() => setConfirmEnd(false), 4000)
+		return () => window.clearTimeout(timer)
+	}, [confirmEnd])
+
 	const onPrimary = useCallback(() => {
 		if (action === null) return
-		if (action.kind === 'endTurn' && !confirmEnd) {
+		if (warnsOnEnd && !confirmEnd) {
 			setConfirmEnd(true)
-			window.setTimeout(() => setConfirmEnd(false), 4000)
 			return
 		}
 		setConfirmEnd(false)
@@ -95,7 +102,7 @@ export function HeadBar({
 		if (action.kind === 'start') s.dispatch({ t: 'START' })
 		else if (action.kind === 'pass') s.dispatch({ t: 'PASS' })
 		else s.dispatch({ t: 'END_TURN' })
-	}, [action, confirmEnd])
+	}, [action, confirmEnd, warnsOnEnd])
 
 	const burnClose = incidentsLeft <= 2 && state.result === null
 	return (
@@ -180,15 +187,15 @@ export function HeadBar({
 					{action !== null && (
 						<button
 							type="button"
-							className={`btn btn-primary${confirmEnd ? ' btn-warn' : ''}${outOfActions ? ' btn-nudge' : ''}`}
+							className={`btn btn-primary${showEndWarning ? ' btn-warn' : ''}${outOfActions ? ' btn-nudge' : ''}`}
 							onClick={onPrimary}
 							title={
-								action.kind === 'endTurn'
+								warnsOnEnd
 									? 'Unused actions are lost when the Action Step ends.'
 									: undefined
 							}
 						>
-							{confirmEnd
+							{showEndWarning
 								? 'Really end? Unused actions are lost'
 								: action.label}
 						</button>

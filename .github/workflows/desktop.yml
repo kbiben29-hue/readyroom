@@ -119,9 +119,12 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.PLAY_TOKEN }}
         run: |
-          files=$(find installers -type f \( -name '*.dmg' -o -name '*.exe' \))
+          # fixed file names, so .../releases/latest/download/<name> never changes
+          mkdir -p out
+          cp "$(find installers -type f -name '*.dmg' | head -n1)" out/Ready-Room-Mac.dmg
+          cp "$(find installers -type f -name '*.exe' | head -n1)" out/Ready-Room-Windows-Setup.exe
           tag="build-${{ github.run_number }}"
-          gh release create "$tag" $files \
+          gh release create "$tag" out/Ready-Room-Mac.dmg out/Ready-Room-Windows-Setup.exe \
             --repo kbiben29-hue/readyroom-play \
             --title "Ready Room (build ${{ github.run_number }})" \
             --notes "Windows: the .exe installer. Mac: the .dmg. On first launch the app downloads the card database (about 340 MB). The builds are not code-signed: on a Mac right-click the app and choose Open; on Windows click More info, then Run anyway." \

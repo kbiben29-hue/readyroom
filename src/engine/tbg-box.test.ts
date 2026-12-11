@@ -66,9 +66,8 @@ describe('game box setup', () => {
 	it('2SOV starts with its Status card and a controlled LOCATION', () => {
 		const s = setup(config('SOV', 'GEO', 2, 'TBG'), catalog)
 		const zone = (k: string) =>
-			Object.values(s.cards).filter(
-				(c) => c.owner === 0 && c.zone.k === k,
-			).length
+			Object.values(s.cards).filter((c) => c.owner === 0 && c.zone.k === k)
+				.length
 		expect(zone('CAPTAIN')).toBe(1)
 		expect(zone('STATUS')).toBe(1)
 		expect(zone('LOCATION_AREA')).toBe(1)
@@ -116,6 +115,24 @@ describe('To Boldly Go fuzz', () => {
 				[o, t],
 			] as [DeckId, DeckId][]) {
 				const r = autoPlay(setup(config(a, b, 0, undefined), catalog))
+				expect(r.stopped, `${a}/${b}`).toBe('GAME_OVER')
+			}
+		},
+		240_000,
+	)
+
+	// and on the To Boldly Go box (the setup screen's "Captains from both
+	// boxes"): box-1 crews against To Boldly Go crews on box-2 commons
+	it.each(cross)(
+		'%s against %s on the To Boldly Go box reaches GAME_OVER',
+		(t, o) => {
+			for (const [a, b] of [
+				[t, o],
+				[o, t],
+			] as [DeckId, DeckId][]) {
+				const s0 = setup(config(a, b, 1, 'TBG'), catalog)
+				expect(commonNumbers(s0).every((n) => n.startsWith('2'))).toBe(true)
+				const r = autoPlay(s0)
 				expect(r.stopped, `${a}/${b}`).toBe('GAME_OVER')
 			}
 		},

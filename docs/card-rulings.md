@@ -889,7 +889,7 @@ combined pool. Rulings made while encoding its cards:
 - **Reprints:** 2GEO02, 10, 11, 14, 15, 16, 17, 18 and 23 print the same text as 1PIC02, 1PIC22,
   1PIC11, 1PIC14, 1PIC15, 1PIC17, 1PIC18, 1PIC19 and 1INC02 and copy their operations. 2GEO19's
   ACTIVATION is 1PIC21's; 2GEO21's PLAY is 1BUR20's.
-- **"*Requires* {MIL} > {RES}" (2GEO13):** a `COST_REQUIRE` with `COMPARE` of the two tracks
+- **"_Requires_ {MIL} > {RES}" (2GEO13):** a `COST_REQUIRE` with `COMPARE` of the two tracks
   (`RES LT MIL`), so the operation is unavailable while the condition fails, like a restriction
   icon. Its "Dismiss a Duty Officer" is part of that cost: the attack needs a Duty Officer of
   your own to dismiss.
@@ -1137,3 +1137,16 @@ side is its Advanced side one higher plus ×1 at step 0, as on every box-1 board
   3RIK11 duplicating from hand; 3RIK13's WEAPON PASSIVE; 3RIK15's INCIDENT PASSIVE; 3RIK25's
   promotion as a PERSON; 3RIK/M2 "excluding beamed cards".
 - **Keyed on:** `src/data/cards/crew/rik.json`, `src/data/cards/boards/rik.json`.
+
+## 063 — Captains from both boxes
+
+- **Source:** Kris asked to play Captain's Chair captains against To Boldly Go captains.
+- **Ruling:** the setup screen's "Captains from both boxes" offers every crew of both base boxes
+  (Second Contact crews still need that expansion ticked). The common cards (Market, Locations,
+  Encounters, Incidents) come from the one box picked above it; the two Markets are never mixed.
+  The engine already took crews from any box (`setup` deals crews by deck), so this is only the
+  crew list (`availableDecks(…, bothBoxes)` in `src/ui/browserCatalog.ts`). Online games already
+  offered every crew.
+- **Tests:** "on the To Boldly Go box reaches GAME_OVER" in `src/engine/tbg-box.test.ts` (each
+  To Boldly Go crew against each box-1 crew, both seats; the original-box pairing was already
+  there) and `src/ui/browserCatalog.test.ts`.

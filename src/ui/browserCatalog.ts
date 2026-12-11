@@ -17,7 +17,7 @@ import { CardArraySchema } from '../data/schema'
 import { BoardArraySchema, addBoardSides } from '../data/boards'
 import type { DeckId } from '../data/ids'
 import { stardateSpecs } from '../data/stardate'
-import { inBox, type Expansion, type GameBox } from '../data/boxes'
+import { GAME_BOXES, inBox, type Expansion, type GameBox } from '../data/boxes'
 
 /** Vite's static glob — keyed by import path, eager so the values are plain
  *  JSON (parsed already). Only `.json` card/board files match; `.gitkeep` is
@@ -108,16 +108,21 @@ export function availableDecks(
 	catalog: CardCatalog,
 	box?: GameBox,
 	expansions: readonly Expansion[] = [],
+	bothBoxes = false,
 ): DeckId[] {
 	const decks = new Set<DeckId>()
 	for (const def of catalog.defs) {
 		if (def.deck === 'COMMON' || def.deck === undefined) continue
 		// a crew deck belongs to the box its printed numbers carry (2GEO… = TBG,
-		// 3PIK… = Second Contact, playable with either base box)
+		// 3PIK… = Second Contact, playable with either base box); with
+		// `bothBoxes` the crews of every base box are offered (the commons
+		// still come from `box`)
 		if (
 			box !== undefined &&
 			def.cardId !== null &&
-			!inBox(def, box, expansions)
+			!(bothBoxes
+				? GAME_BOXES.some((b) => inBox(def, b, expansions))
+				: inBox(def, box, expansions))
 		)
 			continue
 		decks.add(def.deck)

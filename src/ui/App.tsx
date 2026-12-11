@@ -284,9 +284,16 @@ function SetupScreen({ catalogReady }: { catalogReady: boolean }) {
 	const secondContactReady =
 		catalog !== null &&
 		catalog.defs.some((d) => d.cardId?.startsWith('3') === true)
+	// captains from Captain's Chair and To Boldly Go in one game; the Market,
+	// Locations and Encounters still come from the box picked
+	const [bothBoxes, setBothBoxes] = useState(false)
+	const mixCrews = bothBoxes && playable('TBG')
 	const decks = useMemo<DeckId[]>(
-		() => (catalog !== null ? availableDecks(catalog, box, expansions) : []),
-		[catalog, box, expansions],
+		() =>
+			catalog !== null
+				? availableDecks(catalog, box, expansions, mixCrews)
+				: [],
+		[catalog, box, expansions, mixCrews],
 	)
 	const [seat0, setSeat0] = useState<DeckId>('PIC')
 	const [seat1, setSeat1] = useState<DeckId>('SHR')
@@ -383,6 +390,22 @@ function SetupScreen({ catalogReady }: { catalogReady: boolean }) {
 							/>{' '}
 							Add {expansionLabel('SECOND_CONTACT')}
 						</label>
+						{playable('TBG') && (
+							<label
+								className="expansion-toggle"
+								title="Offers the captains of both boxes, so Captain’s Chair crews can play against To Boldly Go crews. The Market, Locations and Encounters come from the box picked above."
+							>
+								<input
+									type="checkbox"
+									checked={bothBoxes}
+									onChange={(e) => setBothBoxes(e.target.checked)}
+								/>{' '}
+								Captains from both boxes
+							</label>
+						)}
+						{mixCrews && (
+							<p className="muted small">Common cards: {boxLabel(box)}.</p>
+						)}
 						{!playable('TBG') && (
 							<p className="muted small">
 								To Boldly Go unlocks once two of its captains and its Market

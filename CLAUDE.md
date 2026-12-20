@@ -6,6 +6,9 @@ Ready Room is an unofficial browser implementation of the board game _Star Trek:
 a pure TypeScript rules engine, a React UI (desktop + phone layouts), and a small Node server for
 asynchronous online play.
 
+**Current work: `LOOK-TODO.md`** — bringing the look and feel up to Kris's LotR LCG and Arkham LCG
+games. When Kris says "do the next step", do only the first unticked step there and follow its rules.
+
 ## Commands
 
 ```bash

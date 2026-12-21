@@ -47,4 +47,4 @@ If renaming the repository, update the Pages `base` in vite.config.ts and this U
 
 On iPad, local games default to the PC console layout, fitted to the available
 screen width. Landscape gives larger cards; portrait keeps the same arrangement
-at a smaller scale. The layout menu still offers Phone and Tablet as alternatives.
+at a smaller scale. A phone held upright stacks the table instead (docs/ui-lcars.md §4).

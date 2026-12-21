@@ -1,33 +1,26 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 
-/** The tallest PC canvas on a phone held upright. */
-export const MAX_PORTRAIT_H = 1000
-
 /** The narrowest canvas the console is laid out for. */
 export const MIN_CANVAS_W = 1080
 
-/** Keep the PC table arrangement and scale its canvas to the device's space
- *  (iPad, iPhone and a narrow window alike). */
-export function desktopFit(width: number, height: number) {
-	const scale = Math.min(1, width / MIN_CANVAS_W)
-	const tall = height / scale
-	// a phone held upright: stretching the PC rows down a very tall canvas only
-	// spreads the board out, so keep it table-shaped and leave the rest below
-	const phonePortrait = width < 600 && height > width
-	return {
-		scale,
-		width: width / scale,
-		// otherwise exactly the screen: the table scrolls inside the canvas and
-		// the hand dock stays pinned to the bottom, as on the PC
-		height: phonePortrait ? Math.min(tall, MAX_PORTRAIT_H) : tall,
-		rotateHint: phonePortrait,
-	}
+/** The canvas of a phone held upright: the same table, stacked
+ *  (`.console-upright` in console.css). */
+export const UPRIGHT_W = 600
+
+/** Fit the console to the device's space: the PC arrangement scaled to the
+ *  width (iPad, a phone on its side, a narrow window), or the upright one on
+ *  a phone held upright. Either way the canvas is exactly the screen: the
+ *  table scrolls inside it and the hand dock stays pinned to the bottom. */
+export function consoleFit(width: number, height: number) {
+	const upright = width < UPRIGHT_W && height > width
+	const scale = Math.min(1, width / (upright ? UPRIGHT_W : MIN_CANVAS_W))
+	return { scale, width: width / scale, height: height / scale, upright }
 }
 
 export function ConsoleFit({ children }: { children: ReactNode }) {
 	const host = useRef<HTMLDivElement>(null)
-	const [fit, setFit] = useState<ReturnType<typeof desktopFit> | null>(null)
+	const [fit, setFit] = useState<ReturnType<typeof consoleFit> | null>(null)
 	useLayoutEffect(() => {
 		const el = host.current
 		if (!el || typeof ResizeObserver === 'undefined') return
@@ -37,7 +30,7 @@ export function ConsoleFit({ children }: { children: ReactNode }) {
 			const height = el.clientHeight
 			setFit(
 				(touch || width < MIN_CANVAS_W) && width > 0 && height > 0
-					? desktopFit(width, height)
+					? consoleFit(width, height)
 					: null,
 			)
 		}
@@ -53,9 +46,7 @@ export function ConsoleFit({ children }: { children: ReactNode }) {
 	return (
 		<div ref={host} className="console-fit-host">
 			<div
-				className={
-					fit ? 'console-fit-canvas console-fitted' : 'console-fit-canvas'
-				}
+				className={`console-fit-canvas${fit ? ' console-fitted' : ''}${fit?.upright === true ? ' console-upright' : ''}`}
 				style={
 					fit
 						? ({
@@ -63,17 +54,13 @@ export function ConsoleFit({ children }: { children: ReactNode }) {
 								height: fit.height,
 								zoom: fit.scale,
 								'--fit': fit.scale,
+								'--canvas-h': `${fit.height}px`,
 							} as CSSProperties)
 						: undefined
 				}
 			>
 				{children}
 			</div>
-			{fit?.rotateHint === true && (
-				<p className="console-rotate-hint">
-					Turn your phone sideways for bigger cards
-				</p>
-			)}
 		</div>
 	)
 }

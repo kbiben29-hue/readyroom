@@ -21,7 +21,7 @@ Goal: Ready Room looks, sounds and feels as finished as Kris's **LotR LCG** (kbi
 
 |              | LotR / Arkham                                                                    | Ready Room now                                                                                                                   |
 | ------------ | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Screen       | One stage scaled into the safe area; Arkham has its own upright mode             | Fitted PC console everywhere; upright phone just says "turn sideways"                                                            |
+| Screen       | One stage scaled into the safe area; Arkham has its own upright mode             | Fitted PC console everywhere; an upright phone stacks the same table                                                             |
 | First screen | Title screen with art and mood, box → scenario → mode, decks                     | Goes straight to a toolbar of buttons and a setup form                                                                           |
 | Table        | Felt / scene behind the cards, things drifting in the background                 | Flat black panels, dashed "EMPTY" boxes, debug counters ("hand 5 duty 0 loc 0…") on screen                                       |
 | Cards        | Fly between deck, hand, table and discard; fanned hand; hold any card to read it | Cards never move (a design rule); hold + hover zoom only on desktop                                                              |
@@ -36,7 +36,7 @@ Goal: Ready Room looks, sounds and feels as finished as Kris's **LotR LCG** (kbi
       every device. Remove the phone / phone-wide / tablet shells (`src/ui/mobile/`), the Layout picker and
       `shell.ts`'s forced choice, keeping anything the console still borrows from them. Saved per-device layout
       choices must not break loading. Check safe-area insets on iPhone in app mode (no URL bar).
-- [ ] **2. Upright phone mode.** In place of the "turn sideways" hint, a real upright layout like Arkham's vertical
+- [x] **2. Upright phone mode.** _(done 2026-12-20)_ In place of the "turn sideways" hint, a real upright layout like Arkham's vertical
       mode (`src/ui/Stage.tsx` in Arklcg-): your area and hand at the bottom, Market / Neutral Zone above, opponent
       as a thin band on top. Sideways stays exactly as it is.
 - [ ] **3. Clean up the toolbar.** Keep End step, Undo and a menu button in the top bar. Move Replay, Reference,

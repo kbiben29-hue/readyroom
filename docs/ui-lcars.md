@@ -186,9 +186,17 @@ type in a field (`console/useShortcut.ts`).
 
 **One layout on every device.** The console is the only frame, for local and online games. On a
 touch screen, or in a window narrower than 1080px, `console/ConsoleFit.tsx` lays it out on a canvas
-at least 1080px wide and zooms that canvas to fit the screen. A phone held upright keeps the
-canvas table-shaped and suggests turning it sideways. There is no layout picker; a choice saved by
+at least 1080px wide and zooms that canvas to fit the screen. A phone held upright gets
+its own arrangement (below). There is no layout picker; a choice saved by
 an older version (`ready-room.shell`) is ignored.
+
+**A phone held upright** (narrower than 600px and taller than wide) gets a 600px canvas and the class
+`.console-upright`: the same components, restacked by the rules at the end of `console.css`. Top to
+bottom: the head bar on two lines; the opponent's band (read-outs on two lines, their cards under
+them, a fixed height so the AI's moves never shift the board); the Market; the Neutral Zone with the
+piles beside it; your area over your console, the only part that scrolls; your hand with most of each
+card showing. An empty zone in your area is a slim outline with its name up the side. Cards take
+the height three rows allow, up to four across. Don't add upright-only components: restyle.
 
 **Safe areas.** Nothing you read or press sits under the notch, the status bar or the home bar:
 `.app` pads the screens, and every fixed layer (drawers, card detail, history, zoom) pads itself with

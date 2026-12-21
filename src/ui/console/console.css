@@ -797,12 +797,6 @@ kbd {
 	height: 100%;
 	overflow: hidden;
 }
-.console-rotate-hint {
-	margin: 18px 12px;
-	text-align: center;
-	font-size: 15px;
-	opacity: 0.6;
-}
 /* a canvas taller than the screen (a phone on its side) scrolls */
 .console-fit-host:has(.console-fitted) {
 	overflow-x: hidden;
@@ -856,6 +850,230 @@ kbd {
 }
 .console-fitted .frame-body {
 	overflow: hidden;
+}
+
+/* ---- a phone held upright (ConsoleFit: a canvas 600px wide) -------------- */
+/* The same table, stacked: their band, the Market, the Neutral Zone with the
+ * piles beside it, your area over your console, your hand. The shared rows
+ * are always in view; only your own row scrolls. Three rows of cards (Market,
+ * Neutral Zone, your area) share the height left by the fixed parts, up to
+ * the width four Market cards allow. */
+.console-upright .frame.console {
+	--dock-h: clamp(140px, calc(var(--canvas-h) * 0.14), 176px);
+	padding: var(--gap) 6px;
+}
+.console-upright .board {
+	--card-w: clamp(
+		84px,
+		min((100cqh - 492px) / 4.19, (100cqw - 82px) / 4),
+		128px
+	);
+}
+.console-upright .table {
+	overflow: hidden;
+	grid-template-rows: auto auto minmax(0, 1fr);
+}
+
+/* head bar: the turn on one line, its buttons on the next */
+.console-upright .head-cap {
+	display: none;
+}
+.console-upright .head-bar {
+	flex-wrap: wrap;
+	gap: 4px 8px;
+	padding: 4px 8px;
+	border-radius: 18px;
+}
+.console-upright .head-bar .topbar-actions {
+	flex: 1 0 100%;
+	flex-wrap: nowrap;
+}
+.console-upright .head-bar .topbar-actions .btn {
+	min-height: 42px;
+	white-space: nowrap;
+}
+.console-upright .head-bar .topbar-actions .btn-primary {
+	flex: 1 1 0;
+	min-width: 0;
+	/* "Really end? …" takes two lines rather than pushing Menu off */
+	white-space: normal;
+	line-height: 1.15;
+}
+.console-upright .orders-btn {
+	margin-right: auto;
+}
+.console-upright kbd {
+	display: none;
+}
+
+/* their band: read-outs on two lines, their hand and cards under them */
+.console-upright .opp-band {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	gap: 4px 12px;
+	height: auto;
+	padding: 5px 8px;
+}
+.console-upright .band-main {
+	display: contents;
+}
+.console-upright .band-head {
+	grid-column: 1 / -1;
+	grid-row: 1;
+	flex-wrap: wrap;
+	gap: 4px 8px;
+}
+.console-upright .band-screen {
+	order: 1;
+}
+.console-upright .band-tracks,
+.console-upright .band-fact,
+.console-upright .band-head .bot-ticker {
+	order: 2;
+}
+/* the AI's latest move takes the facts' place, and the cards' line keeps room
+ * for a ship under a Location: the band never changes height */
+.console-upright .band-head:has(.bot-ticker) .band-fact {
+	display: none;
+}
+.console-upright .band-head .bot-ticker {
+	flex: 1 1 0;
+	max-height: 26px;
+	overflow: hidden;
+}
+/* the band already says whose move it was */
+.console-upright .band-head .bot-ticker-who {
+	display: none;
+}
+.console-upright .band-hold,
+.console-upright .band-tableau {
+	grid-row: 2;
+	height: 90px;
+}
+
+/* the shared cards: Market over Neutral Zone + piles */
+.console-upright .shared-row {
+	flex-wrap: wrap;
+}
+.console-upright .shared-row > .panel {
+	padding: 5px 6px 5px 4px;
+	gap: 6px;
+}
+.console-upright .shared-row .market {
+	flex: 1 0 100%;
+}
+.console-upright .market-row,
+.console-upright .nz-row {
+	gap: 8px;
+}
+.console-upright .market-row {
+	flex: 1;
+	justify-content: space-between;
+}
+.console-upright .nz-row,
+.console-upright .centre-stacks {
+	padding-top: 0;
+}
+.console-upright .centre-stacks {
+	gap: 4px 8px;
+	justify-content: center;
+}
+.console-upright .centre-piles {
+	flex: 1 1 0;
+	flex-wrap: wrap;
+	overflow: hidden;
+}
+.console-upright .centre-piles > .centre-stacks {
+	flex: 1 1 0;
+	min-width: 0;
+}
+
+/* your side: cards over the console, in one scroll */
+.console-upright .own-row {
+	grid-template-columns: minmax(0, 1fr);
+	grid-template-rows: auto auto;
+	align-content: start;
+	overflow-x: hidden;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	/* the lower edge fades: there is more under it (your console, missions) */
+	mask-image: linear-gradient(#000 calc(100% - 22px), #0005);
+}
+.console-upright .area-flow {
+	gap: 6px 8px;
+}
+.console-upright .area-full {
+	flex-basis: auto;
+}
+/* an empty zone is a slim place with its name up the side, so your whole
+ * area takes one line until it fills */
+.console-upright .area-zone:has(> .slot-group > .empty-slot) {
+	position: relative;
+	padding-top: 18px;
+}
+.console-upright .area-zone:has(> .slot-group > .empty-slot) .area-slot-label {
+	position: absolute;
+	inset: 18px 0 0;
+	display: grid;
+	place-content: center;
+	margin: 0;
+	writing-mode: vertical-rl;
+	transform: rotate(180deg);
+}
+.console-upright .area-zone .empty-slot {
+	width: 44px;
+	font-size: 0;
+}
+/* your console: the bars beside the counts, the missions under them */
+.console-upright .crew-board {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	gap: 6px 10px;
+	align-content: start;
+}
+.console-upright .crew-head {
+	display: none;
+}
+.console-upright .console-marked,
+.console-upright .missions {
+	grid-column: 1 / -1;
+}
+.console-upright .console-tiles {
+	grid-template-columns: 1fr 1.35fr 0.8fr 1.1fr;
+	margin: 0;
+}
+.console-upright .viewscreen-body {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+/* the hand: your decks stacked at its left, most of each card showing */
+.console-upright .hand-dock {
+	gap: 6px;
+	padding: 6px 4px 0 6px;
+}
+.console-upright .hand-dock .deck-piles {
+	flex-direction: column;
+	align-self: flex-start;
+	gap: 4px;
+}
+.console-upright .dock-handle {
+	width: 30px;
+}
+.console-upright .dock-handle-label {
+	writing-mode: vertical-rl;
+	transform: rotate(180deg);
+	font-size: 14px;
+}
+
+/* overlapping cards dim by going dark, not see-through */
+.console-upright .dock-fan .card-dimmed {
+	opacity: 1;
+	filter: brightness(0.4);
+}
+/* one width for every choice window */
+.console-upright .choice-panel {
+	width: calc(100vw / var(--fit) - var(--sa-l) - var(--sa-r) - 24px);
+	min-width: 0;
 }
 
 /* ---- dragging a hand card onto the table (handDrag.ts) ------------------- */

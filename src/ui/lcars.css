@@ -13,6 +13,13 @@
  */
 
 :root {
+	/* what the notch, status bar and home bar cover; every fixed layer pads
+	 * itself with these (console.css rescales them inside the fitted canvas) */
+	--sa-t: env(safe-area-inset-top, 0px);
+	--sa-r: env(safe-area-inset-right, 0px);
+	--sa-b: env(safe-area-inset-bottom, 0px);
+	--sa-l: env(safe-area-inset-left, 0px);
+
 	/* ground — blue-biased near-black, not a default grey */
 	--ground: #05050a;
 	--panel: #0e0e16;
@@ -66,7 +73,7 @@
 	--ink-soft: #5a3e00;
 	--ink-veil: #1a120080;
 
-	/* raised neutrals for the phone shells, tiles, guide and online screens */
+	/* raised neutrals for the tiles, guide and online screens */
 	--pb-raise: #1e2231;
 	--pb-hair-2: #3a4056;
 	--pb-faint: #6f6c80;

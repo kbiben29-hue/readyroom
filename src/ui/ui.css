@@ -220,7 +220,8 @@ h3,
 .app {
 	height: 100%;
 	/* viewport-fit=cover draws under the notch and status bar; keep the
-	 * console's screens out of them (the fixed .pb shell pads itself) */
+	 * console's screens out of them. Fixed layers pad themselves with --sa-*
+	 * (lcars.css) */
 	padding: env(safe-area-inset-top) env(safe-area-inset-right)
 		env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
@@ -1311,7 +1312,8 @@ h3,
 	z-index: 100;
 	display: grid;
 	place-items: center;
-	padding: 24px;
+	padding: calc(24px + var(--sa-t)) calc(24px + var(--sa-r))
+		calc(24px + var(--sa-b)) calc(24px + var(--sa-l));
 	pointer-events: none;
 	background: #05050ab8;
 }
@@ -1521,7 +1523,8 @@ h3,
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	padding: 20px;
+	padding: calc(20px + var(--sa-t)) calc(20px + var(--sa-r))
+		calc(20px + var(--sa-b)) calc(20px + var(--sa-l));
 }
 .modal {
 	background: var(--ground);
@@ -1529,7 +1532,7 @@ h3,
 	border-radius: 4px;
 	box-shadow: 0 0 0 3px var(--orange);
 	max-width: min(92vw, 1100px);
-	max-height: 88vh;
+	max-height: min(88vh, 100%);
 	overflow: auto;
 }
 .modal-head {
@@ -2082,7 +2085,7 @@ h3,
 	position: fixed;
 	left: 50%;
 	transform: translateX(-50%);
-	bottom: calc(var(--bar-h) + 12px + env(safe-area-inset-bottom, 0px));
+	bottom: calc(var(--bar-h) + 12px + var(--sa-b));
 	display: flex;
 	align-items: center;
 	gap: 12px;
@@ -2169,6 +2172,8 @@ h3,
 	z-index: 50;
 	display: flex;
 	justify-content: flex-end;
+	/* never under the notch, the clock or the home bar */
+	padding: var(--sa-t) var(--sa-r) var(--sa-b) var(--sa-l);
 }
 .drawer {
 	width: min(94vw, 760px);
@@ -2282,6 +2287,9 @@ h3,
 	margin-left: 4px;
 }
 .settings-body {
+	flex: 1;
+	min-height: 0;
+	overflow: auto;
 	display: flex;
 	flex-direction: column;
 	gap: 12px;
@@ -3435,49 +3443,6 @@ h3,
 	border-radius: 4px;
 	font-size: 13px;
 }
-.bot-bar-mobile {
-	flex: none;
-	flex-wrap: nowrap;
-	gap: 4px;
-	margin: 6px 8px 0;
-	padding: 3px 6px 3px 8px;
-	border-left-width: 4px;
-	font-size: 12px;
-	min-width: 0;
-}
-.bot-bar-mobile .bot-status {
-	flex: 1 1 auto;
-	min-width: 0;
-	gap: 5px;
-	white-space: nowrap;
-	overflow: hidden;
-	text-overflow: ellipsis;
-}
-.bot-bar-mobile .bot-status > span[aria-hidden='true'] {
-	overflow: hidden;
-	text-overflow: ellipsis;
-}
-.bot-bar-mobile .bot-pulse,
-.bot-bar-mobile .bot-status .bot-glyph {
-	flex: none;
-}
-.bot-bar-mobile .bot-status .bot-glyph {
-	width: 10px;
-	height: 10px;
-}
-.bot-bar-mobile .bot-controls,
-.bot-bar-mobile .bot-seg {
-	flex: none;
-	flex-wrap: nowrap;
-	gap: 3px;
-}
-/* the phone-landscape rail is narrow: status on its own line, controls below */
-.pb-rail-col .bot-bar-mobile {
-	flex-wrap: wrap;
-}
-.pb-rail-col .bot-bar-mobile .bot-status {
-	flex-basis: 100%;
-}
 .btn.micro.bot-icon {
 	display: inline-flex;
 	align-items: center;
@@ -3567,13 +3532,6 @@ h3,
 .bot-ticker-console {
 	margin-top: 4px;
 }
-.bot-ticker-mobile {
-	flex: none;
-	margin: 4px 8px 0;
-	padding: 2px 4px 2px 8px;
-	border-left-width: 4px;
-	font-size: 12px;
-}
 @keyframes bot-ticker-in {
 	from {
 		opacity: 0;
@@ -3612,17 +3570,6 @@ h3,
 .bot-ticker .btn.micro {
 	flex: none;
 }
-.bot-ticker-mobile .btn.micro {
-	min-height: 28px;
-	padding: 0 6px;
-}
-/* the phone-landscape rail: the sentence may wrap to two lines */
-.pb-rail-col .bot-ticker-text {
-	white-space: normal;
-	display: -webkit-box;
-	-webkit-line-clamp: 2;
-	-webkit-box-orient: vertical;
-}
 
 /* the move history (a modal list); above the choice panel (60): it opens by
    itself when your turn begins, usually with a choice already waiting */
@@ -3633,7 +3580,8 @@ h3,
 	display: flex;
 	align-items: flex-start;
 	justify-content: center;
-	padding: 48px 16px 16px;
+	padding: calc(48px + var(--sa-t)) calc(16px + var(--sa-r))
+		calc(16px + var(--sa-b)) calc(16px + var(--sa-l));
 	background: #0009;
 }
 .bot-history {
@@ -3942,5 +3890,115 @@ h3,
 	}
 	.red-alert-beacon {
 		display: none;
+	}
+}
+
+/* ------------------------------------------------- narrow screens, touch */
+/* The setup and end screens on a phone held upright. */
+@media (max-width: 767.98px) {
+	.app .setup-screen {
+		margin: 0 auto;
+		padding: 16px 12px 32px;
+	}
+	.app .setup-screen h1 {
+		font-size: 26px;
+	}
+	.app .deck-picker {
+		flex-wrap: wrap;
+	}
+	.app .deck-picker select {
+		flex: 1 1 60%;
+	}
+	.app .saved-games {
+		padding: 0 4px;
+	}
+	.app .save-list li,
+	.app .save-row {
+		flex-wrap: wrap;
+	}
+	.app .end-screen {
+		margin: 12px auto;
+		padding: 0 12px 32px;
+		gap: 10px;
+	}
+	.app .end-screen > h1 {
+		font-size: 28px;
+	}
+	.app .end-banner {
+		min-height: 92px;
+	}
+	.app .end-cap {
+		flex-basis: 30px;
+		border-radius: 30px 0 0 30px;
+	}
+	.app .end-tail {
+		flex-basis: 12px;
+	}
+	.app .end-banner-body {
+		padding: 8px 14px 10px;
+	}
+	.app .end-banner h1 {
+		font-size: 36px;
+	}
+	.app .end-reason {
+		font-size: 13px;
+	}
+	.app .end-seat {
+		padding: 10px 12px 12px;
+	}
+	.app .end-seat-name {
+		font-size: 16px;
+	}
+	.app .end-seat-total {
+		font-size: 46px;
+	}
+	.app .end-table th,
+	.app .end-table td {
+		padding-left: 4px;
+		padding-right: 4px;
+	}
+	.app .end-sub th[scope='row'] {
+		padding-left: 12px;
+	}
+	.app .end-cell {
+		gap: 6px;
+	}
+	.app .end-calc {
+		font-size: 11px;
+	}
+}
+
+/* a labelled setting: SettingsPanel, ThemeSwitch */
+.layout-switch {
+	display: inline-flex;
+	align-items: stretch;
+}
+.layout-switch select {
+	min-height: 34px;
+	padding: 2px 8px;
+	border: 0;
+	background: var(--panel-2);
+	color: var(--text);
+	font:
+		600 12px/1 'Antonio',
+		sans-serif;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+/* Touch screens (iPad, phones): taps act at once — no double-tap zoom, no
+   text selection or callout menu when a card is pressed and held */
+@media (pointer: coarse) {
+	html {
+		touch-action: manipulation;
+		-webkit-text-size-adjust: 100%;
+	}
+	.card,
+	.card-inner,
+	button {
+		-webkit-user-select: none;
+		user-select: none;
+		-webkit-touch-callout: none;
+		-webkit-tap-highlight-color: transparent;
 	}
 }

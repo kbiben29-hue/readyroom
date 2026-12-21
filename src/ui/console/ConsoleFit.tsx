@@ -1,12 +1,16 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 
 /** The tallest PC canvas on a phone held upright. */
 export const MAX_PORTRAIT_H = 1000
 
+/** The narrowest canvas the console is laid out for. */
+export const MIN_CANVAS_W = 1080
+
 /** Keep the PC table arrangement and scale its canvas to the device's space
- *  (iPad and iPhone alike). */
+ *  (iPad, iPhone and a narrow window alike). */
 export function desktopFit(width: number, height: number) {
-	const scale = Math.min(1, width / 1080)
+	const scale = Math.min(1, width / MIN_CANVAS_W)
 	const tall = height / scale
 	// a phone held upright: stretching the PC rows down a very tall canvas only
 	// spreads the board out, so keep it table-shaped and leave the rest below
@@ -32,7 +36,7 @@ export function ConsoleFit({ children }: { children: ReactNode }) {
 			const width = el.clientWidth
 			const height = el.clientHeight
 			setFit(
-				touch && width > 0 && height > 0
+				(touch || width < MIN_CANVAS_W) && width > 0 && height > 0
 					? desktopFit(width, height)
 					: null,
 			)
@@ -54,7 +58,12 @@ export function ConsoleFit({ children }: { children: ReactNode }) {
 				}
 				style={
 					fit
-						? { width: fit.width, height: fit.height, zoom: fit.scale }
+						? ({
+								width: fit.width,
+								height: fit.height,
+								zoom: fit.scale,
+								'--fit': fit.scale,
+							} as CSSProperties)
 						: undefined
 				}
 			>

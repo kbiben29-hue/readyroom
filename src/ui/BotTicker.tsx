@@ -1,8 +1,8 @@
-// The house AI's moves made visible (todo/15 §4), on the LCARS console and
-// the phone shells alike. Three pieces, all fed by the store's `botLog`
+// The house AI's moves made visible (todo/15 §4), on the LCARS console.
+// Three pieces, all fed by the store's `botLog`
 // (src/ui/botMoves.ts):
 //
-//   - BotTicker: one line under the bot bar for the latest move of the AI's
+//   - BotTicker: one line in the opponent band for the latest move of the AI's
 //     running burst, in plain English ("House AI (Hard) played ‹card› → +2
 //     Dilithium · sent an Away Team to ‹location›"). Moves are queued: each
 //     stays up for a dwell time that follows the spectator speed; a backlog
@@ -21,15 +21,10 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Seat } from '../engine/resolver/queries'
-import {
-	BOT_LEVEL_LABEL,
-	botLabel,
-	hasBots,
-	isSpectator,
-} from '../session/opponents'
+import { botLabel, hasBots, isSpectator } from '../session/opponents'
 import { cardDef } from '../engine/cards'
 import { CardFace, OpText } from './cards'
-import { seatLabel, shortSeat } from './format'
+import { seatLabel } from './format'
 import {
 	botTurns,
 	moveHeadline,
@@ -73,11 +68,6 @@ function who(move: BotMove, spectator: boolean): string {
 		: botLabel(move.botId)
 }
 
-/** The phone's short form: "P2 · Hard", "AI · Hard". */
-function whoShort(move: BotMove, spectator: boolean): string {
-	return `${spectator ? shortSeat(move.seat) : 'AI'} · ${BOT_LEVEL_LABEL[move.botId]}`
-}
-
 /** The other seat, as the headline names it ("you" for the human). */
 function otherName(move: BotMove, viewer: Seat, spectator: boolean): string {
 	const other: Seat = move.seat === 0 ? 1 : 0
@@ -99,7 +89,7 @@ function useTickerContext() {
 // the ticker
 // ---------------------------------------------------------------------------
 
-export function BotTicker({ variant }: { variant: 'console' | 'mobile' }) {
+export function BotTicker() {
 	const { enabled, spectator, viewer } = useTickerContext()
 	const log = useGameStore((s) => s.botLog)
 	const speed = useGameStore((s) => s.botSpeed)
@@ -150,7 +140,7 @@ export function BotTicker({ variant }: { variant: 'console' | 'mobile' }) {
 	const sentence = `${name} ${phraseText(headline)}`
 	return (
 		<div
-			className={`bot-ticker bot-ticker-${variant}`}
+			className="bot-ticker bot-ticker-console"
 			data-move={move.id}
 			key={move.id}
 		>
@@ -162,9 +152,7 @@ export function BotTicker({ variant }: { variant: 'console' | 'mobile' }) {
 					title={sentence}
 					aria-label={`${sentence}. Open the House AI move history.`}
 				>
-					<span className="bot-ticker-who">
-						{variant === 'mobile' ? whoShort(move, spectator) : name}
-					</span>{' '}
+					<span className="bot-ticker-who">{name}</span>{' '}
 					<OpText text={headline} plain />
 				</button>
 			</p>
@@ -175,8 +163,7 @@ export function BotTicker({ variant }: { variant: 'console' | 'mobile' }) {
 					onClick={() => open(null)}
 					aria-label={`${more} more House AI move${more === 1 ? '' : 's'} — open the history`}
 				>
-					+{more}
-					{variant === 'mobile' ? '' : ' more'}
+					+{more} more
 				</button>
 			)}
 			{move.steps.some((s) => s.why !== null) && (

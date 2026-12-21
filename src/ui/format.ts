@@ -61,10 +61,6 @@ export function shortUpdatedAt(iso: string): string {
 	return d.toLocaleDateString()
 }
 
-export function shortSeat(seat: Seat): string {
-	return seat === 0 ? 'P1' : 'P2'
-}
-
 export function suitLabel(suit: Suit): string {
 	return suit
 }

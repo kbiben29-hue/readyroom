@@ -30,7 +30,7 @@ compact set of symbols created for this project:
 ![The computer layout with no card database](docs/screenshots/board-desktop.png)
 
 <p align="center">
-  <img src="docs/screenshots/board-phone.png" alt="The game on a phone" width="300">
+  <img src="docs/screenshots/board-phone.png" alt="The game on a phone held sideways" width="640">
   &nbsp;&nbsp;
   <img src="docs/screenshots/shorthand.png" alt="The guide to the card symbols" width="520">
 </p>
@@ -103,9 +103,8 @@ npm run fetch-cards   # skipped unless the recorded database version has changed
   ([`docs/bot.md`](docs/bot.md)). Each of its moves scrolls past in a ticker, and **AI turn**
   sums up what it did during its turn, leading with anything that affected you.
 - **Phones and tablets:** on a touch screen the game uses the same table layout as on a
-  computer, scaled to fit the screen. A phone layout is also available from the menu; it shows
-  each card's abilities as a short row of symbols ([`docs/shorthand.md`](docs/shorthand.md)),
-  and **Learn the card glyphs** on the opening screen explains them.
+  computer, scaled to fit the screen. **Learn the card glyphs** on the opening
+  screen explains the short symbol form of card text ([`docs/shorthand.md`](docs/shorthand.md)).
 - **Online, at your own pace:** start the game server alongside the app, then choose **Play
   online**:
 

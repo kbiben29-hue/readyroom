@@ -23,7 +23,6 @@ import App from './App'
 import { createInThreadRunner, type BotRunner } from './botRunner'
 import { setBotRunner, stopBots, undoPolicy, useGameStore } from './store'
 import { loadBrowserCatalog } from './browserCatalog'
-import { SHELL_KEY, resetShellChoiceCache } from './mobile/shell'
 
 // these render the full board and play real bot moves, so they outgrow the
 // 5 s default when the machine is busy
@@ -151,7 +150,6 @@ afterEach(() => {
 	stopBots()
 	store().newGame()
 	localStorage.clear()
-	resetShellChoiceCache()
 })
 
 describe('human vs House AI', () => {
@@ -322,30 +320,26 @@ describe('human vs House AI', () => {
 		expect(store().error).toBeNull()
 	})
 
-	it('renders no pass-the-device UI during the bot turn (console and phone)', async () => {
-		for (const shell of ['console', 'phone'] as const) {
-			localStorage.setItem(SHELL_KEY, shell)
-			resetShellChoiceCache()
-			const host = document.createElement('div')
-			document.body.appendChild(host)
-			const root: Root = createRoot(host)
-			act(() => store().newGame())
-			const { runner, calls } = manualRunner()
-			setBotRunner(runner)
-			start(7, { 1: 'normal' })
-			act(() => root.render(<App />))
-			humanTurnOne()
-			// the bot is thinking: the indicator shows, no hand-off
-			expect(calls.length).toBe(1)
-			expect(host.textContent).toContain('House AI (Normal)')
-			expect(host.textContent).toContain('thinking')
-			expect(host.querySelector('.pass-bar')).toBeNull()
-			expect(host.querySelector('[aria-label="Pass the device"]')).toBeNull()
-			expect(host.textContent).not.toContain('pass the device')
-			expect(host.textContent).not.toContain('Pass the device')
-			act(() => root.unmount())
-			host.remove()
-		}
+	it('renders no pass-the-device UI during the bot turn', async () => {
+		const host = document.createElement('div')
+		document.body.appendChild(host)
+		const root: Root = createRoot(host)
+		act(() => store().newGame())
+		const { runner, calls } = manualRunner()
+		setBotRunner(runner)
+		start(7, { 1: 'normal' })
+		act(() => root.render(<App />))
+		humanTurnOne()
+		// the bot is thinking: the indicator shows, no hand-off
+		expect(calls.length).toBe(1)
+		expect(host.textContent).toContain('House AI (Normal)')
+		expect(host.textContent).toContain('thinking')
+		expect(host.querySelector('.pass-bar')).toBeNull()
+		expect(host.querySelector('[aria-label="Pass the device"]')).toBeNull()
+		expect(host.textContent).not.toContain('pass the device')
+		expect(host.textContent).not.toContain('Pass the device')
+		act(() => root.unmount())
+		host.remove()
 		expect(viewerChanges).toEqual([])
 	})
 })

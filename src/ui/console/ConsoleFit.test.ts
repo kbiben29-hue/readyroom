@@ -8,6 +8,8 @@ describe('PC board fitting', () => {
 			[820, 1180],
 			[1024, 768],
 			[1366, 1024],
+			// a narrow window on a computer
+			[900, 700],
 		]) {
 			const fit = desktopFit(width!, height!)
 			expect(fit.width).toBeGreaterThanOrEqual(1080)

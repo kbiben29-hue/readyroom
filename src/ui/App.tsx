@@ -31,12 +31,10 @@ import { DeckReview } from './deckReview'
 import { isDesktop, openCardDatabase } from '../desktop/bridge'
 import { SavedGamesPanel } from './load'
 import { ReplayHost } from './replay'
-import { useShell, type Shell } from './mobile/shell'
 import { OnlineLobby, useOnlineRoute } from './online/OnlineLobby'
 import { RecapView } from './online/Recap'
 import { ShorthandGuide } from './guide/ShorthandGuide'
 import { useDefIndex } from './defs'
-import { MobileShell } from './mobile/MobileShell'
 import { ConsoleShell } from './console/ConsoleShell'
 import { SettingsPanel } from './SettingsPanel'
 import { RedAlertFlash } from './alertFlash'
@@ -80,11 +78,6 @@ export default function App() {
 	const [ruleAnchor, setRuleAnchor] = useRuleAnchor()
 	const inGame = useGameStore((s) => s.state !== null && s.session !== null)
 	const online = useGameStore((s) => s.online !== null)
-	// phone / phone-wide / tablet / console (docs/ui-mobile.md §2)
-	const { shell: chosen } = useShell()
-	// the LCARS console plays local games; an online game on a wide screen
-	// uses the tablet shell, which reads only the seat view
-	const shell: Shell = online && chosen === 'console' ? 'tablet' : chosen
 	const route = useOnlineRoute()
 
 	useEffect(() => {
@@ -102,24 +95,20 @@ export default function App() {
 			{route !== null && catalog !== null ? (
 				<OnlineLobby key={route} route={route} />
 			) : online ? (
-				<OnlineGame shell={shell} />
+				<OnlineGame />
 			) : !inGame ? (
 				<SetupScreen catalogReady={catalog !== null} />
 			) : (
-				<GameFlow shell={shell} />
+				<GameFlow />
 			)}
-			<Overlays
-				ruleAnchor={ruleAnchor}
-				setRuleAnchor={setRuleAnchor}
-				shell={shell}
-			/>
+			<Overlays ruleAnchor={ruleAnchor} setRuleAnchor={setRuleAnchor} />
 		</div>
 	)
 }
 
 /** An open online game: connecting, then "Previously on…" when there is news
- *  from the other captain, then the bridge (docs/ui-mobile.md §5). */
-function OnlineGame({ shell }: { shell: Shell }) {
+ *  from the other captain, then the console (docs/ui-mobile.md §3). */
+function OnlineGame() {
 	const online = useGameStore((s) => s.online)
 	const error = useGameStore((s) => s.error)
 	const dismissRecap = useGameStore((s) => s.dismissRecap)
@@ -162,17 +151,15 @@ function OnlineGame({ shell }: { shell: Shell }) {
 				onContinue={dismissRecap}
 			/>
 		)
-	return <GameFlow shell={shell} />
+	return <GameFlow />
 }
 
 function Overlays({
 	ruleAnchor,
 	setRuleAnchor,
-	shell,
 }: {
 	ruleAnchor: string | null
 	setRuleAnchor: (a: string | null) => void
-	shell: Shell
 }) {
 	const rulesOpen = useGameStore((s) => s.rulesOpen)
 	const cardListOpen = useGameStore((s) => s.cardListOpen)
@@ -187,8 +174,7 @@ function Overlays({
 	const setSettingsOpen = useGameStore((s) => s.setSettingsOpen)
 	return (
 		<>
-			{/* the phone shells draw the same detail as a Rosetta sheet */}
-			{shell === 'console' && <CardDetailHost />}
+			<CardDetailHost />
 			<PileBrowserHost />
 			<ReplayHost />
 			{rulesOpen && (
@@ -571,7 +557,7 @@ function DeckPicker({
 // In-game flow
 // ---------------------------------------------------------------------------
 
-function GameFlow({ shell }: { shell: Shell }) {
+function GameFlow() {
 	const projected = useProjected()
 	if (projected === null) {
 		return (
@@ -584,6 +570,5 @@ function GameFlow({ shell }: { shell: Shell }) {
 	if (state.result !== null && state.result.kind === 'COMPLETE') {
 		return <EndScreen onNewGame={() => useGameStore.getState().newGame()} />
 	}
-	if (shell !== 'console') return <MobileShell shell={shell} />
 	return <ConsoleShell state={state} />
 }

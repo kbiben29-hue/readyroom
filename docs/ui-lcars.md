@@ -68,7 +68,7 @@ a specialty on its own.
 
 The token names above are **roles** (`--orange` is "the frame", `--ice` is "you"); a theme moves
 only the hues. Themes are `:root[data-theme='…']` blocks at the end of `src/ui/lcars.css`, chosen
-per device from the console's Settings, the start screen or the phone menu (`src/ui/theme.ts`), and
+per device from the console's Settings or the start screen (`src/ui/theme.ts`), and
 applied before first paint by an inline script in `index.html`.
 
 | Theme        | Frame            | Market | Neutral Zone | You  | Opponent |
@@ -184,9 +184,17 @@ What the layout follows:
 Shortcuts are bare keys: none fires with Cmd, Ctrl or Option held, on auto-repeat, or while you
 type in a field (`console/useShortcut.ts`).
 
-Breakpoints: the console takes over at 1080px (`mobile/shell.ts`); below 900px — only reachable by
-forcing the console from the menu — cards stop fitting and the page scrolls normally. Below 1080px
-the phone and tablet shells take over ([`ui-mobile.md`](ui-mobile.md)).
+**One layout on every device.** The console is the only frame, for local and online games. On a
+touch screen, or in a window narrower than 1080px, `console/ConsoleFit.tsx` lays it out on a canvas
+at least 1080px wide and zooms that canvas to fit the screen. A phone held upright keeps the
+canvas table-shaped and suggests turning it sideways. There is no layout picker; a choice saved by
+an older version (`ready-room.shell`) is ignored.
+
+**Safe areas.** Nothing you read or press sits under the notch, the status bar or the home bar:
+`.app` pads the screens, and every fixed layer (drawers, card detail, history, zoom) pads itself with
+`--sa-t/r/b/l` (`lcars.css`). Zoom shrinks every length inside the canvas, `vh` and `env()` included,
+so `.console-fitted` redefines those variables divided by `--fit`; do the same for any new
+viewport-sized rule used inside the canvas.
 
 ### 4.1 The crew console
 

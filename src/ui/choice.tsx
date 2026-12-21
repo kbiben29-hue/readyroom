@@ -114,7 +114,10 @@ export function ChoicePanel() {
 	const viewer = useViewerSeat()
 	// the house AI answers its own choices (the bot bar shows it thinking)
 	const botToMove = useGameStore((s) => s.botToMove)
+	const online = useGameStore((s) => s.online !== null)
 	if (choice === null || botToMove !== null) return null
+	// online the other captain answers on their own device (OnlineStrip says so)
+	if (online && choice.seat !== viewer) return null
 
 	// Hot-seat routing (todo/14 §4): a REACTION choice for the opponent shows a
 	// pass-the-device interstitial before the actual choices.
@@ -1157,7 +1160,7 @@ function OrderCardLine({ iid }: { iid: CardInstanceId }) {
 }
 
 // Shared state for ordering choices (array + up/down mover + setter). Also
-// drives the phone's ordering sheets (src/ui/mobile/ChoiceSheet.tsx).
+//
 export function useOrderState<T>(
 	initial: T[],
 ): [T[], (up: boolean, index: number) => void, (list: T[]) => void] {

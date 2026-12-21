@@ -1097,6 +1097,8 @@ export function CardDetailHost() {
 	// projection hides facedown decks, which starves the canPlay probe of the
 	// candidate cards a PLAY effect needs (e.g. RECRUIT's "gain a PERSON/ALLY").
 	const realState = useRealState()
+	// online there is no engine state here: the server's legal list decides
+	const legal = useGameStore((s) => s.legal)
 	const detailIid = useDetailIid()
 	const card = detailIid !== null ? projected?.cards[detailIid] : undefined
 	const def = useDefForIid(detailIid)
@@ -1118,13 +1120,10 @@ export function CardDetailHost() {
 		setCloseAfter(null)
 		if (useGameStore.getState().detailIid === closeAfter) setDetail(null)
 	}, [closeAfter, pendingChoice])
-	if (
-		detailIid === null ||
-		card === undefined ||
-		projected === null ||
-		realState === null
-	)
+	if (detailIid === null || card === undefined || projected === null)
 		return null
+	const state = realState ?? (projected as unknown as GameState)
+	const listed = realState === null ? legal : undefined
 
 	const close = () => setDetail(null)
 	const beamedHere =
@@ -1135,15 +1134,15 @@ export function CardDetailHost() {
 	// a card is only blocked by phase/turn/choice, surface a reason instead of a
 	// dead-looking ACTIVATION row (a card can look "usable" to its owner while
 	// the active seat cannot act on it).
-	const activeSeat = realState.activeSeat
+	const activeSeat = state.activeSeat
 	const turnOpen =
-		realState.phase.k === 'ACTION' &&
+		state.phase.k === 'ACTION' &&
 		activeSeat === viewer &&
 		pendingChoice === null
 	const turnBlockReason =
 		pendingChoice !== null
 			? 'Resolve the open choice first'
-			: realState.phase.k !== 'ACTION'
+			: state.phase.k !== 'ACTION'
 				? 'Activations only run in the ACTION phase'
 				: 'Not your turn'
 	// operations that cannot run from this zone (a deployed card's PLAY
@@ -1162,7 +1161,7 @@ export function CardDetailHost() {
 		const usable =
 			notHere !== undefined
 				? { ok: false, message: notHere, idle: null }
-				: opUsable(realState, activeSeat, detailIid, i)
+				: opUsable(state, activeSeat, detailIid, i, listed)
 		const activatable = op.type === 'ACTIVATION' && turnOpen && usable.ok
 		const playable = op.type === 'PLAY' && turnOpen && usable.ok
 		const run =
@@ -1192,7 +1191,7 @@ export function CardDetailHost() {
 				: null
 		// A PLAY operation of a card already out of the hand is not "blocked":
 		// the card was played. Say which operation it was played for, this turn.
-		const liveZone = realState.cards[detailIid]?.zone.k
+		const liveZone = state.cards[detailIid]?.zone.k
 		const playedOut =
 			notHere === undefined &&
 			op.type === 'PLAY' &&
@@ -1200,20 +1199,20 @@ export function CardDetailHost() {
 			liveZone !== 'HAND'
 		const playedNow =
 			playedOut &&
-			realState.resolvedOps?.turn === realState.turnNumber &&
-			realState.resolvedOps.refs.some(
+			state.resolvedOps?.turn === state.turnNumber &&
+			state.resolvedOps.refs.some(
 				(r) => r.card === detailIid && r.opIndex === i,
 			)
 		const why = playedOut
 			? null
-			: notHere ??
-			(op.type !== 'ACTIVATION' && op.type !== 'PLAY'
-				? usable.ok
-					? null
-					: usable.message
-				: !turnOpen
-					? turnBlockReason
-					: usable.message)
+			: (notHere ??
+				(op.type !== 'ACTIVATION' && op.type !== 'PLAY'
+					? usable.ok
+						? null
+						: usable.message
+					: !turnOpen
+						? turnBlockReason
+						: usable.message))
 		return (
 			<OpBlock key={i} blocked={!usable.ok && !playedOut} run={run}>
 				<div className="op-detail-head">
@@ -1240,10 +1239,10 @@ export function CardDetailHost() {
 						size="md"
 						className="op-shorthand"
 						live={
-							card.owner === null
+							realState === null || card.owner === null
 								? undefined
 								: {
-										state: realState,
+										state: realState!,
 										seat: card.owner,
 										iid: detailIid,
 									}
@@ -1326,7 +1325,8 @@ export function CardDetailHost() {
 								{here.map(({ op, i }) => opBlock(op, i))}
 								{turnOpen && (
 									<AltPlays
-										state={realState}
+										state={state}
+										listed={listed}
 										seat={activeSeat}
 										iid={detailIid}
 										onPlayed={close}
@@ -1370,11 +1370,14 @@ export function CardDetailHost() {
  *  as …"): each currently resolvable grant is an extra way to play the card. */
 function AltPlays({
 	state,
+	listed,
 	seat,
 	iid,
 	onPlayed,
 }: {
 	state: GameState
+	/** online: the server's legal moves, asked instead of the engine */
+	listed: readonly Intent[] | undefined
 	seat: Seat
 	iid: CardInstanceId
 	onPlayed: () => void
@@ -1384,7 +1387,14 @@ function AltPlays({
 	try {
 		const card = state.cards[iid]
 		if (card === undefined) return null
-		refs = canPlay(state, seat, iid).altPlays
+		refs =
+			listed !== undefined
+				? listed.flatMap((it) =>
+						it.t === 'PLAY_CARD' && it.iid === iid && it.via !== undefined
+							? [it.via]
+							: [],
+					)
+				: canPlay(state, seat, iid).altPlays
 		treated = cardDef(card.def).operations.findIndex((o) => o.type === 'PLAY')
 	} catch {
 		return null
@@ -1436,11 +1446,14 @@ function AltPlays({
 export function OrderOp({
 	intent,
 	state,
+	listed,
 	where,
 	onDone,
 }: {
 	intent: Extract<Intent, { t: 'PLAY_CARD' } | { t: 'ACTIVATE' }>
 	state: GameState
+	/** online: `state` is the seat view and these are the legal moves */
+	listed?: readonly Intent[] | undefined
 	where: string
 	onDone: () => void
 }) {
@@ -1464,7 +1477,7 @@ export function OrderOp({
 			: undefined
 	const usable =
 		via === undefined
-			? opUsable(state, state.activeSeat, intent.iid, i)
+			? opUsable(state, state.activeSeat, intent.iid, i, listed)
 			: { idle: null }
 	const name = cardName(def) ?? intent.iid
 	return (
@@ -1523,13 +1536,29 @@ export function OrderOp({
 /** Detail-side usability probe: PLAY ops via canPlay, ACTIVATION via
  *  canActivate, everything else is automatic. `seat` is the acting seat the
  *  op would run as (the active seat) — restrictions such as "not your card"
- *  or "not in your hand" fall out of the same gates the engine uses. */
+ *  or "not in your hand" fall out of the same gates the engine uses.
+ *  Online (`listed`) `state` is only a view with cards masked, so nothing is
+ *  probed: an operation is usable iff the server listed its intent. */
 function opUsable(
 	state: GameState,
 	seat: Seat,
 	iid: CardInstanceId,
 	opIndex: number,
+	listed?: readonly Intent[],
 ): { ok: boolean; message: string | null; idle: string | null } {
+	if (listed !== undefined) {
+		const type = cardDef(state.cards[iid]!.def).operations[opIndex]?.type
+		const ok =
+			(type !== 'PLAY' && type !== 'ACTIVATION') ||
+			listed.some(
+				(it) =>
+					(it.t === 'PLAY_CARD' ? it.via === undefined : it.t === 'ACTIVATE') &&
+					'iid' in it &&
+					it.iid === iid &&
+					it.operationIndex === opIndex,
+			)
+		return { ok, message: ok ? null : 'not possible right now', idle: null }
+	}
 	const usable = opUsableBase(state, seat, iid, opIndex)
 	if (!usable.ok) return { ...usable, idle: null }
 	let idle: string | null = null

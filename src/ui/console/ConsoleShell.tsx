@@ -1,5 +1,6 @@
-// The LCARS console (docs/ui-lcars.md §4): the desktop and iPad-landscape
-// frame, laid out like the table it stands for —
+// The LCARS console (docs/ui-lcars.md §4): the one frame
+// for every device (ConsoleFit scales it to the screen), local or online,
+// laid out like the table it stands for —
 //
 //   head bar    this turn, your pool, Undo · Orders · step · Log · Menu
 //   ─────────────────────────────────────────────────────────────────────
@@ -31,6 +32,7 @@ import { ChoicePanel } from '../choice'
 import { RecoverableErrorBoundary } from '../errorScreen'
 import { FlightLayer } from '../flight'
 import { seatLabel } from '../format'
+import { OnlineStrip } from '../online/OnlineStrip'
 import { useGameStore, useSession, useViewerSeat } from '../store'
 import { useConsoleUi } from './consoleUi'
 import { HandDock } from './HandDock'
@@ -44,7 +46,8 @@ import { ConsoleFit } from './ConsoleFit'
 export function ConsoleShell({ state }: { state: GameState }) {
 	const session = useSession()
 	// a new game starts with everything put away and its history read
-	const gameId = session?.id
+	const onlineId = useGameStore((s) => s.online?.creds.gameId)
+	const gameId = session?.id ?? onlineId
 	useEffect(() => {
 		// only on a new game, not on every log entry
 		useConsoleUi.getState().reset(state.log.length)
@@ -58,7 +61,8 @@ export function ConsoleShell({ state }: { state: GameState }) {
 			<div className={`frame console${alert ? ' frame-alert' : ''}`}>
 				<HeadBar state={state} incidentsLeft={incidentsLeft} />
 				<div className="frame-body">
-					<BotBar variant="console" />
+					<OnlineStrip />
+					<BotBar />
 					<ErrorBanner />
 					<WarningBanner />
 					<RecoverableErrorBoundary title="while rendering the board">
@@ -135,7 +139,9 @@ function PassDeviceBar({ state }: { state: GameState }) {
 	const setViewer = useGameStore((s) => s.setViewer)
 	// against the house AI the device never changes hands
 	const bots = useGameStore((s) => hasBots(s.session?.opponents))
-	if (state.result !== null || bots) return null
+	// online the other captain has their own
+	const online = useGameStore((s) => s.online !== null)
+	if (state.result !== null || bots || online) return null
 	const needOpponent =
 		state.pendingChoice === null && state.activeSeat !== viewer
 	if (!needOpponent) return null

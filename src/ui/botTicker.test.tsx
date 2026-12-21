@@ -35,7 +35,6 @@ import { BotHighlight, WhyPanel } from './BotTicker'
 import { setBotRunner, stopBots, useGameStore } from './store'
 import { loadBrowserCatalog } from './browserCatalog'
 import { fakeStccIndex } from './testStcc'
-import { SHELL_KEY, resetShellChoiceCache } from './mobile/shell'
 
 // these render the full board and play real bot moves, so they outgrow the
 // 5 s default when the machine is busy
@@ -157,9 +156,7 @@ const defOf = (s: GameState, intent: Intent): string =>
 let host: HTMLDivElement
 let root: Root | null = null
 
-function render(shell: 'console' | 'phone' = 'console'): void {
-	localStorage.setItem(SHELL_KEY, shell)
-	resetShellChoiceCache()
+function render(): void {
 	root = createRoot(host)
 	act(() => root!.render(<App />))
 }
@@ -180,7 +177,6 @@ afterEach(() => {
 	stopBots()
 	store().newGame()
 	localStorage.clear()
-	resetShellChoiceCache()
 	setCardNameIndex(new Map())
 	vi.unstubAllGlobals()
 })
@@ -280,7 +276,7 @@ describe('the ticker', () => {
 		setBotRunner(silentRunner())
 		start(7, { 1: 'normal' })
 		act(() => useGameStore.setState({ botLog: log }))
-		render('console')
+		render()
 		const ticker = host.querySelector('.bot-ticker')!
 		expect(ticker).not.toBeNull()
 		const name = cardNameById(defOf(state, play))
@@ -307,35 +303,6 @@ describe('the ticker', () => {
 			expect(o.textContent).not.toContain(cardNameById(defOf(state, plays[2]!)))
 		}
 	})
-
-	it('fits one line on the phone, between the bot bar and the stations', () => {
-		const { state, plays } = botPlayState()
-		const after = reduce(state, plays[0]!).state
-		const log = addBotIntent(
-			emptyBotLog(),
-			{
-				seat: 1,
-				botId: 'hard',
-				intent: plays[0]!,
-				info: playInfo(plays, 'hard'),
-				before: state,
-				after,
-				logIndex: 0,
-			},
-			{ seat: 0 },
-		)
-		setBotRunner(silentRunner())
-		start(7, { 1: 'hard' })
-		act(() => useGameStore.setState({ botLog: log }))
-		render('phone')
-		const ticker = host.querySelector('.bot-ticker-mobile')
-		expect(ticker).not.toBeNull()
-		// in the shell's flow (not an overlay over the hand or the dock)
-		expect(ticker!.previousElementSibling?.classList.contains('bot-bar')).toBe(
-			true,
-		)
-		expect(ticker!.textContent).toContain(cardNameById(defOf(state, plays[0]!)))
-	})
 })
 
 describe('the history entry', () => {
@@ -359,7 +326,7 @@ describe('the history entry', () => {
 		setBotRunner(silentRunner())
 		start(7, { 1: 'normal' })
 		act(() => useGameStore.setState({ botLog: log }))
-		render('console')
+		render()
 		act(() => store().openBotHistory(null))
 		const entry = host.querySelector('.bot-history-item')!
 		const details = entry.querySelector('details')!

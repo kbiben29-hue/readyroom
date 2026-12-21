@@ -1,6 +1,6 @@
 // iPhone screenshots for layout work (.github/workflows/phone-shots.yml).
 // Starts a PIC vs SHR game through the dev-only store handle and captures the
-// phone shell in portrait and landscape, plus a few opened views.
+// fitted console in portrait and landscape, plus a few opened views.
 import { webkit, devices } from 'playwright'
 
 const out = process.argv[2] ?? '/tmp/shots'

@@ -29,7 +29,6 @@ import {
 import { setBotRunner, stopBots, useGameStore } from './store'
 import { loadBrowserCatalog } from './browserCatalog'
 import { fakeStccIndex } from './testStcc'
-import { SHELL_KEY, resetShellChoiceCache } from './mobile/shell'
 
 vi.setConfig({ testTimeout: 20_000 })
 ;(
@@ -309,7 +308,6 @@ describe('the AI turn recap', () => {
 		stopBots()
 		store().newGame()
 		localStorage.clear()
-		resetShellChoiceCache()
 	})
 
 	it('opens by itself once when your turn begins after an AI turn that hit you, showing what it did', () => {
@@ -319,8 +317,6 @@ describe('the AI turn recap', () => {
 		pump()
 		expect(store().botHistoryOpen).toBe(true)
 
-		localStorage.setItem(SHELL_KEY, 'console')
-		resetShellChoiceCache()
 		root = createRoot(host)
 		act(() => root!.render(<App />))
 		const dialog = host.querySelector('[role="dialog"]')!

@@ -21,7 +21,7 @@ Goal: Ready Room looks, sounds and feels as finished as Kris's **LotR LCG** (kbi
 
 |              | LotR / Arkham                                                                    | Ready Room now                                                                                                                   |
 | ------------ | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Screen       | One stage scaled into the safe area; Arkham has its own upright mode             | Fitted PC console, but old phone/tablet shells and a layout picker still exist; upright phone just says "turn sideways"          |
+| Screen       | One stage scaled into the safe area; Arkham has its own upright mode             | Fitted PC console everywhere; upright phone just says "turn sideways"                                                            |
 | First screen | Title screen with art and mood, box → scenario → mode, decks                     | Goes straight to a toolbar of buttons and a setup form                                                                           |
 | Table        | Felt / scene behind the cards, things drifting in the background                 | Flat black panels, dashed "EMPTY" boxes, debug counters ("hand 5 duty 0 loc 0…") on screen                                       |
 | Cards        | Fly between deck, hand, table and discard; fanned hand; hold any card to read it | Cards never move (a design rule); hold + hover zoom only on desktop                                                              |
@@ -32,7 +32,7 @@ Goal: Ready Room looks, sounds and feels as finished as Kris's **LotR LCG** (kbi
 
 ## Part 1: The frame
 
-- [ ] **1. One layout everywhere.** The fitted PC console (`src/ui/console/ConsoleFit.tsx`) is the only layout on
+- [x] **1. One layout everywhere.** _(done 2026-12-20; online games moved to the console too)_ The fitted PC console (`src/ui/console/ConsoleFit.tsx`) is the only layout on
       every device. Remove the phone / phone-wide / tablet shells (`src/ui/mobile/`), the Layout picker and
       `shell.ts`'s forced choice, keeping anything the console still borrows from them. Saved per-device layout
       choices must not break loading. Check safe-area insets on iPhone in app mode (no URL bar).

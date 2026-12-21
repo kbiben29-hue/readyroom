@@ -59,6 +59,18 @@ beforeEach(() => {
 })
 
 describe('console across the table', () => {
+	it('is the one layout: an old saved layout choice is ignored', () => {
+		for (const old of ['phone', 'tablet', 'console', 'nonsense']) {
+			localStorage.setItem('ready-room.shell', old)
+			const host = renderGame()
+			expect(host.querySelector('.frame.console')).not.toBeNull()
+			act(() => useGameStore.getState().setSettingsOpen(true))
+			expect(host.querySelector('.settings-drawer')).not.toBeNull()
+			expect(host.querySelector('[aria-label^="Layout"]')).toBeNull()
+		}
+		localStorage.clear()
+	})
+
 	it('the opponent band holds their hand face down, their decks and their pool', () => {
 		const host = renderGame()
 		const band = host.querySelector('.opp-band')!

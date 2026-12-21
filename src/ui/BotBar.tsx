@@ -1,22 +1,11 @@
-// The house-AI strip (todo/15 §4) shown in a local game against the house AI.
-// On the phone shells it is one strip; the LCARS console splits it — the
-// status sits in the head bar (BotStatus), the ticker in the opponent band,
-// and the strip itself is only the spectator's controls:
+// The house AI's controls (todo/15 §4) in a local game against it. The status
+// sits in the head bar (BotStatus: which seat's bot is deciding, at what
+// level, and the button that opens the move history), the ticker in the
+// opponent band (BotTicker.tsx), and the strip itself (BotBar) is only the
+// spectator's controls: Pause / Resume, Step (one bot intent), whose side the
+// view shows, and a reveal-both-hands toggle.
 //
-//   - the "thinking" indicator: which seat's bot is deciding, at what level
-//     (nothing while it is your move — the top bar already says so);
-//   - spectator games (both seats bots): Pause / Resume, Step (one bot
-//     intent), whose side the view shows, and a reveal-both-hands toggle.
-//
-// The phone variant fits one row at 375 px: a short status ("P2 · Hard" with
-// a pulsing dot while it thinks; the full sentence stays for screen readers)
-// and icon buttons with labels in aria-label/title.
-//
-// The move speed (per device) lives in the settings (src/ui/SettingsPanel.tsx,
-// the phone menu).
-//
-// Below the strip sits the AI move ticker, and the strip's Moves button opens
-// the move history with its "Why?" panels (src/ui/BotTicker.tsx).
+// The move speed (per device) lives in the settings (SettingsPanel.tsx).
 //
 // It reads and drives only the store; the bots themselves run in the store's
 // BotRunner (src/ui/botRunner.ts).
@@ -31,12 +20,7 @@ import {
 } from '../session/opponents'
 import { seatLabel } from './format'
 import { useGameStore, type BotSpeed } from './store'
-import {
-	BotHighlight,
-	BotHistory,
-	BotHistoryButton,
-	BotTicker,
-} from './BotTicker'
+import { BotHistoryButton } from './BotTicker'
 
 export const SPEED_LABEL: Record<BotSpeed, string> = {
 	slow: 'Slow',
@@ -47,7 +31,7 @@ export const SPEED_LABEL: Record<BotSpeed, string> = {
 
 const seatShort = (seat: Seat): string => (seat === 0 ? 'P1' : 'P2')
 
-/** The phone's one-word-ish status. */
+/** The one-word-ish status. */
 function shortStatus(
 	thinking: { seat: Seat; botId: BotId } | null,
 	botToMove: BotId | null,
@@ -102,11 +86,10 @@ function status(
 	return ''
 }
 
-export function BotBar({ variant }: { variant: 'console' | 'mobile' }) {
+export function BotBar() {
 	const opponents = useGameStore((s) => s.session?.opponents)
 	const local = useGameStore((s) => s.online === null)
 	const over = useGameStore((s) => s.state !== null && s.state.result !== null)
-	const thinking = useGameStore((s) => s.botThinking)
 	const botToMove = useGameStore((s) => s.botToMove)
 	const paused = useGameStore((s) => s.botPaused)
 	const viewer = useGameStore((s) => s.viewerSeat)
@@ -114,85 +97,6 @@ export function BotBar({ variant }: { variant: 'console' | 'mobile' }) {
 	if (!local || !hasBots(opponents)) return null
 	const spectator = isSpectator(opponents)
 	const store = useGameStore.getState
-	if (variant === 'mobile')
-		return (
-			<>
-				<div
-					className="bot-bar bot-bar-mobile"
-					role="group"
-					aria-label="House AI"
-				>
-					<span
-						className={`bot-status${thinking !== null ? ' bot-thinking' : ''}`}
-						title={status(thinking, botToMove, paused, over)}
-					>
-						{thinking !== null ? (
-							<span className="bot-pulse" aria-hidden="true" />
-						) : (
-							paused && botToMove !== null && !over && <Glyph k="pause" />
-						)}
-						<span aria-hidden="true">
-							{shortStatus(thinking, botToMove, over)}
-						</span>
-						<span className="sr-only" role="status" aria-live="polite">
-							{status(thinking, botToMove, paused, over)}
-						</span>
-					</span>
-					{spectator && (
-						<span className="bot-controls">
-							<button
-								type="button"
-								className="btn micro bot-icon"
-								onClick={() => store().setBotPaused(!paused)}
-								disabled={over}
-								aria-label={paused ? 'Resume' : 'Pause'}
-								title={paused ? 'Resume' : 'Pause'}
-							>
-								<Glyph k={paused ? 'play' : 'pause'} />
-							</button>
-							<button
-								type="button"
-								className="btn micro bot-icon"
-								onClick={() => store().stepBot()}
-								disabled={!paused || over || botToMove === null}
-								aria-label="Step"
-								title="Play one House AI move"
-							>
-								<Glyph k="step" />
-							</button>
-							<span className="bot-seg" role="group" aria-label="View">
-								{([0, 1] as const).map((seat) => (
-									<button
-										key={seat}
-										type="button"
-										className={`btn micro bot-icon${viewer === seat ? ' btn-active' : ''}`}
-										aria-pressed={viewer === seat}
-										aria-label={seatLabel(seat)}
-										onClick={() => store().setViewer(seat)}
-									>
-										{seatShort(seat)}
-									</button>
-								))}
-							</span>
-							<button
-								type="button"
-								className={`btn micro bot-icon${revealAll ? ' btn-active' : ''}`}
-								aria-pressed={revealAll}
-								onClick={() => store().setRevealAll(!revealAll)}
-								aria-label="Reveal hands"
-								title="Show both captains' hands"
-							>
-								<Glyph k="eye" />
-							</button>
-						</span>
-					)}
-					<BotHistoryButton compact />
-				</div>
-				<BotTicker variant="mobile" />
-				<BotHistory />
-				<BotHighlight />
-			</>
-		)
 	// The console carries the status in its head bar (BotStatus) and the
 	// ticker in the opponent band; this strip is only the spectator's controls.
 	if (!spectator) return null

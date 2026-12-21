@@ -1164,17 +1164,14 @@ export const useGameStore = create<GameStore>((set) => ({
 		cancelPendingDetail()
 		const s = useGameStore.getState()
 		if (
-			s.state === null ||
+			s.projected === null ||
 			s.botToMove !== null ||
-			s.pendingChoice !== null ||
-			onlineController.active()
+			s.pendingChoice !== null
 		) {
 			set({ detailIid: iid })
 			return
 		}
-		const plays = s.legal.filter(
-			(it) => it.t === 'PLAY_CARD' && it.iid === iid,
-		)
+		const plays = s.legal.filter((it) => it.t === 'PLAY_CARD' && it.iid === iid)
 		if (plays.length === 1) s.dispatch(plays[0]!)
 		else set({ detailIid: iid })
 	},

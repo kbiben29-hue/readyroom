@@ -17,7 +17,6 @@ import { SessionAdapter } from '../session/adapter'
 import { loadBrowserCatalog } from './browserCatalog'
 import { useGameStore } from './store'
 import { CardDetailHost, CardZoom } from './cards'
-import { DetailSheet } from './mobile/sheets'
 import { Hand } from './board'
 import { canPlay } from '../engine/queries/legality'
 
@@ -223,7 +222,7 @@ describe('deployed-card activation (ui wiring)', () => {
 		expect(away.querySelector('.op-activate')).toBeNull()
 	})
 
-	it('folds the ACTIVATION of a card in hand, on desktop and phone', () => {
+	it('folds the ACTIVATION of a card in hand', () => {
 		const adapter = new SessionAdapter({
 			session: createSession(uiConfig(), catalog),
 			catalog,
@@ -262,17 +261,6 @@ describe('deployed-card activation (ui wiring)', () => {
 			outside.map((el) => el.querySelector('.op-type')!.textContent),
 		).toEqual(['PLAY'])
 		expect(outside[0]!.querySelector('.op-activate')).not.toBeNull()
-
-		act(() => {
-			root.render(<DetailSheet />)
-		})
-		const sheetAway = host.querySelector(
-			'details.pb-dt-away',
-		) as HTMLDetailsElement
-		expect(sheetAway).not.toBeNull()
-		expect(sheetAway.open).toBe(false)
-		expect(sheetAway.querySelector('summary')!.textContent).toContain('(1)')
-		expect(sheetAway.textContent).toContain('Works once this card is in play')
 	})
 
 	it('a Play button carries the action token when it spends an action', () => {
@@ -303,13 +291,6 @@ describe('deployed-card activation (ui wiring)', () => {
 		const play = host.querySelector('.op-activate')!
 		expect(play.textContent).toContain('Play')
 		expect(play.querySelector(token)).not.toBeNull()
-
-		act(() => {
-			root.render(<DetailSheet />)
-		})
-		const pill = host.querySelector('.pb-primary')!
-		expect(pill.textContent).toContain('Play')
-		expect(pill.querySelector(token)).not.toBeNull()
 	})
 
 	it('a free ACTIVATION’s button has no action token', () => {

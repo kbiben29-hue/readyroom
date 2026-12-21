@@ -3,7 +3,7 @@
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 Ready Room is an unofficial browser implementation of the board game _Star Trek: Captain's Chair_:
-a pure TypeScript rules engine, a React UI (desktop + phone layouts), and a small Node server for
+a pure TypeScript rules engine, a React UI (one console layout, scaled to every device), and a small Node server for
 asynchronous online play.
 
 **Current work: `LOOK-TODO.md`** — bringing the look and feel up to Kris's LotR LCG and Arkham LCG
@@ -109,7 +109,9 @@ fetcher (`src/data/stccFetch.ts`, also behind `npm run fetch-cards`) into the ap
 the hosted game.
 
 **UI** (`src/ui/`): React 19 + Zustand. It renders state read-only and dispatches intents; each
-`PendingChoice` kind has a renderer. Below 1080px it switches to `mobile/`. `online/` holds the online
+`PendingChoice` kind has a renderer. The console (`console/`) is the only layout:
+`ConsoleFit` scales it to phones, tablets and narrow windows. Online there is no engine state
+(`useRealState()` is null), so anything new must also work from `projected` and `legal`. `online/` holds the online
 play screens. Path aliases: `@engine`, `@data`, `@ui`, `@session`.
 
 **Bot** (`src/bot/`): the Cadet Training virtual opponent (`rules/10`) and the **House AI**. The

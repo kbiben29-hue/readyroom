@@ -15,6 +15,7 @@ import type { Seat, ZoneRef } from '../engine/resolver/queries'
 import type { SpecialtyId, MarketSuit } from '../data/ids'
 import { MARKET_SUITS_FOUR } from '../engine/market'
 import { shipTokensAt } from '../engine/queries/board'
+import type { Intent } from '../engine/intents'
 import { canPlay } from '../engine/queries/legality'
 import {
 	useProjected,
@@ -672,15 +673,29 @@ function PileTile({
 // Hand
 // ---------------------------------------------------------------------------
 
+/** canPlay's answer read off a legal-intents list (online play). */
+function listedPlays(legal: readonly Intent[], iid: CardInstanceId) {
+	const operations = legal.flatMap((it) =>
+		it.t === 'PLAY_CARD' && it.iid === iid ? [it.operationIndex] : [],
+	)
+	return {
+		ok: operations.length > 0,
+		operations,
+		reasons: ['not playable right now'],
+	}
+}
+
 export function Hand({ seat }: { seat: Seat }) {
 	const state = useStateGame()
 	// Legality must be evaluated on the real engine state — the projected view
 	// hides facedown decks (HIDDEN_DEF), which starves the canPlay probe of the
 	// candidate cards a PLAY effect needs (e.g. RECRUIT's "gain a PERSON/ALLY").
 	const realState = useRealState()
+	// online there is no engine state here: the server's legal list decides
+	const legal = useLegal()
 	const viewer = useViewerSeat()
 	const iids = useZones({ k: 'HAND', seat })
-	if (state === null || realState === null) return null
+	if (state === null) return null
 	const mine = seat === viewer
 	const inTurn = mine && state.activeSeat === seat && state.phase.k === 'ACTION'
 
@@ -713,7 +728,11 @@ export function Hand({ seat }: { seat: Seat }) {
 							/>
 						)
 					}
-					const check = inTurn ? canPlay(realState, seat, iid) : null
+					const check = !inTurn
+						? null
+						: realState !== null
+							? canPlay(realState, seat, iid)
+							: listedPlays(legal, iid)
 					// Single click always opens the card detail (the "what can I do"
 					// view). Double click is the fast path for a card with exactly one
 					// legal action — e.g. a hand card with a single legal PLAY. A card

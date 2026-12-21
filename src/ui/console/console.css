@@ -781,30 +781,7 @@ kbd {
 
 /* ------------------------------------------------------------ hand-offs */
 .console .pass-bar {
-	bottom: calc(var(--dock-h) + 16px + env(safe-area-inset-bottom, 0px));
-}
-
-/* A console forced onto a narrow window: no fitting, the page scrolls. */
-@media (max-width: 900px) {
-	.console-fit-canvas:not(.console-fitted) .board {
-		--card-w: 94px;
-		container-type: normal;
-		grid-template-rows: auto var(--dock-h);
-	}
-	.console-fit-canvas:not(.console-fitted) .table {
-		overflow: visible;
-	}
-	.console-fit-canvas:not(.console-fitted) .own-row,
-	.console-fit-canvas:not(.console-fitted) .viewscreen-body {
-		grid-template-columns: minmax(0, 1fr);
-	}
-	.console-fit-canvas:not(.console-fitted) .shared-row {
-		flex-wrap: wrap;
-	}
-	.console-fit-canvas:not(.console-fitted) .hand-dock {
-		position: sticky;
-		bottom: 0;
-	}
+	bottom: calc(var(--dock-h) + 16px + var(--sa-b));
 }
 
 /* Long press reads a card (console/longPress.ts): no callout or selection. */
@@ -814,7 +791,7 @@ kbd {
 	user-select: none;
 }
 
-/* Tablet canvas: same rows, columns and hand dock as the PC, fitted as a unit. */
+/* Small screens: same rows, columns and hand dock as the PC, fitted as a unit. */
 .console-fit-host {
 	width: 100%;
 	height: 100%;
@@ -836,8 +813,39 @@ kbd {
 	width: 100%;
 	height: 100%;
 }
+/* The canvas is zoomed by --fit, and zoom shrinks every length in it, the
+ * viewport units and safe areas included: undo that for the fixed layers. */
+.console-fitted {
+	--sa-t: calc(env(safe-area-inset-top, 0px) / var(--fit));
+	--sa-r: calc(env(safe-area-inset-right, 0px) / var(--fit));
+	--sa-b: calc(env(safe-area-inset-bottom, 0px) / var(--fit));
+	--sa-l: calc(env(safe-area-inset-left, 0px) / var(--fit));
+}
+.console-fitted .choice-panel {
+	max-width: calc(100vw / var(--fit) - var(--sa-l) - var(--sa-r) - 24px);
+	max-height: min(
+		900px,
+		calc(100dvh / var(--fit) - 2 * max(var(--sa-t), var(--sa-b)) - 16px)
+	);
+}
 .console-fitted .head-bar {
 	gap: 6px;
+}
+/* the band's row at its narrowest: the facts give way, the button never */
+.console-fitted .band-main {
+	min-width: 0;
+}
+.console-fitted .band-head {
+	gap: 6px;
+}
+.console-fitted .band-head .band-fact + .band-fact {
+	flex: 0 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.console-fitted .band-screen kbd {
+	display: none;
 }
 .console-fitted .head-bar button {
 	min-height: 36px;

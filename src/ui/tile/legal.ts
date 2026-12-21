@@ -1,4 +1,4 @@
-// The one legality input the tiles and the phone shells read: the viewer's
+// The one legality input the tiles and the console's Orders read: the viewer's
 // legal intents right now. Locally that is the store's `legal` (legalIntents
 // on the real state, for the active seat); an online source will hand the
 // seat view's own list to the same place. Nothing on the phone re-derives

@@ -1,10 +1,12 @@
 // The settings drawer: the per-device preferences that used to crowd the
-// console strip and the House AI bar — layout, colour theme, House AI speed
+// console strip and the House AI bar — colour theme, sound, House AI speed
 // and card faces — plus the dev-only "reveal all".
 
 import { hasBots } from '../session/opponents'
 import { SPEED_LABEL } from './BotBar'
-import { LayoutSwitch } from './mobile/LayoutSwitch'
+import { useDefIndex } from './defs'
+import { StandingOrders } from './online/Orders'
+import { SeatLink } from './online/SeatLink'
 import {
 	BOT_RECAPS,
 	BOT_SPEEDS,
@@ -48,7 +50,6 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
 					</button>
 				</div>
 				<div className="settings-body">
-					<LayoutSwitch />
 					<ThemeSwitch />
 					<SoundControls />
 					{botGame && (
@@ -100,6 +101,7 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
 							<option value="text">Full text</option>
 						</select>
 					</label>
+					<OnlineSettings />
 					{debug && (
 						<label
 							className="layout-switch"
@@ -116,6 +118,27 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
 				</div>
 			</aside>
 		</div>
+	)
+}
+
+/** An online seat's own settings: standing orders and the seat link. */
+function OnlineSettings() {
+	const online = useGameStore((s) => s.online)
+	const setStandingOrder = useGameStore((s) => s.setStandingOrder)
+	const defs = useDefIndex()
+	if (online === null || online.view === null) return null
+	return (
+		<>
+			<h3 className="nav-label">Standing orders</h3>
+			<StandingOrders
+				view={online.view}
+				defs={defs}
+				onSet={setStandingOrder}
+				busy={online.busy}
+			/>
+			<h3 className="nav-label">Your seat</h3>
+			<SeatLink creds={online.creds} />
+		</>
 	)
 }
 
@@ -163,11 +186,7 @@ function SoundControls() {
 			</label>
 			<label className="layout-switch" title="Hear and see a red alert">
 				<span className="nav-label">Test red alert</span>
-				<button
-					type="button"
-					className="btn"
-					onClick={() => redAlert('alert')}
-				>
+				<button type="button" className="btn" onClick={() => redAlert('alert')}>
 					Red alert
 				</button>
 			</label>

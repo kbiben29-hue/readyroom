@@ -10,7 +10,7 @@ import { SessionAdapter } from '../session/adapter'
 import { loadBrowserCatalog } from './browserCatalog'
 import { useGameStore } from './store'
 import { OrdersPanel } from './OrdersPanel'
-import { orderCount } from './mobile/facts'
+import { orderCount } from './facts'
 
 function startedSession() {
 	const catalog = loadBrowserCatalog()

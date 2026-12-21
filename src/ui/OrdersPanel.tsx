@@ -1,13 +1,12 @@
 // The Orders drawer: every legal move right now in one list — play a card,
-// activate one, complete a mission — grouped by where the card is, the
-// desktop twin of the phone's Orders sheet (mobile/sheets.tsx). It reads the
-// viewer's legal intents, so a row is listed iff the engine would accept it.
+// activate one, complete a mission — grouped by where the card is, read
+// from the viewer's legal intents, so a row is listed iff the engine would accept it.
 
 import { useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import type { GameState } from '../engine/state'
 import { OpBlock, OpText, OrderOp } from './cards'
-import { missionView, orderGroups } from './mobile/facts'
+import { missionView, orderGroups } from './facts'
 import {
 	useGameStore,
 	useProjected,
@@ -56,7 +55,7 @@ export function OrdersPanel({ onClose }: { onClose: () => void }) {
 						Every legal move right now, wherever the card is. You have {actions}{' '}
 						action{actions === 1 ? '' : 's'} left.
 					</p>
-					{view === null || realState === null || groups.length === 0 ? (
+					{view === null || groups.length === 0 ? (
 						<p className="orders-empty">
 							{view?.pendingChoice != null
 								? 'Answer the open choice first.'
@@ -103,7 +102,8 @@ export function OrdersPanel({ onClose }: { onClose: () => void }) {
 										<OrderOp
 											key={i}
 											intent={it}
-											state={realState}
+											state={realState ?? view}
+											listed={realState === null ? legal : undefined}
 											where={zone !== undefined ? (WHERE[zone] ?? '') : ''}
 											onDone={onClose}
 										/>

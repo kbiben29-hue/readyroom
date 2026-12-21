@@ -1,29 +1,9 @@
-# Pocket Bridge — the phone shell and async play
+# Shorthand tiles and online play
 
-The phone and tablet layer of the UI, and the async model it plays over. The desktop console
-has its own layout (`ui-lcars.md` §4); `ui-spec.md` still decides _what_ must be reachable. This file
-records the design and the decisions taken on 2026-09-28 (design proposal: "Pocket Bridge"
-artifact). Build order in §9.
-
-## 1. Goals
-
-1. Every card readable at a glance on a 390px screen — via Shorthand (`shorthand.md`), not the
-   printed face.
-2. A whole turn playable with one thumb in a spare minute.
-3. Async two-player over a shared server: no hot-seat, each device is one seat, turns and
-   interrupts travel as messages; live play falls out when both players are online.
-
-## 2. Shells — viewport media queries pick the shell
-
-| Viewport                     | Shell          | Layout                                                                 |
-| ---------------------------- | -------------- | ---------------------------------------------------------------------- |
-| width < 768px                | **phone**      | pinned header · station tabs · one station · hand dock · bottom sheets |
-| landscape and height < 500px | **phone-wide** | header as a left rail · station · hand as a right column · side sheets |
-| 768px ≤ width < 1080px       | **tablet**     | header · Sector and Ship side by side · Crew in a drawer · hand dock   |
-| width ≥ 1080px               | **console**    | the LCARS desktop, laid out across the table (`ui-lcars.md` §4)        |
-
-A player may force a shell from the menu (stored per device). Shells share every component below
-the station level; only the frame differs.
+This file specified the Pocket Bridge, the separate phone and tablet screens. Those are gone: every
+device plays on the console (`ui-lcars.md` §4), local or online. What is left here is what outlived
+them: the Shorthand card tile and the async online model. Section numbers are kept, since code
+comments cite them; §2, §4, §6, §8 and §9 were about the removed screens.
 
 ## 3. Card densities — container queries pick the card
 
@@ -52,38 +32,6 @@ is drawn (stations, choice sheets).
 (they cannot fire again). In hand: table lines fade ("works once in play"). In the Market and
 detail: everything.
 
-## 4. The phone screen
-
-- **Header (pinned on every station):** turn and phase rail (Resupply · Control · Action ·
-  Clean-up), actions left as chips, your pool (DIL/LAT/GLO), ~VP, an opponent pill (seat colour,
-  ~VP; opens the opponent view), Stardate meter (sequence, Glory left, cards left) and the **Burn
-  meter** (Incident deck left, and who would win the Burn now).
-- **Stations (tabs):**
-  - **Sector** — Market 2×2 (Glory tokens, deck counts, Junk/Encounter counts), then the Neutral
-    Zone: one row per Location with a tug-of-war bar (your tokens vs theirs) and the secure rule
-    worked out ("Secured by you · 3 vs 1", "You need 3 more tokens here").
-  - **Ship** — Captain (Away Team pool), Duty Officer(s), Fleet (ship location, beamed cards),
-    Location Area, Staging (this turn), all as wide tiles.
-  - **Crew** — specialty tracks with the current multiplier and steps to the next, mission goals
-    as a checklist compiled from the goal predicates, piles (Draw, Discard, Reserve, Development,
-    Log), and **"if the game ended now"** from the scoring function (incl. the Focus = 0 until a
-    mission is complete warning).
-- **Hand dock:** chip-density hand, `Hand n` / `Orders n` / primary `End step ›` buttons. Swipe up
-  (or tap) for the hand sheet with wide tiles.
-- **The line is the button.** A legal operation is a lit line on its tile; tapping it plays or
-  activates it (or opens its choice). No double-click, no hover.
-- **Orders sheet:** every legal move right now, grouped by where the card is, built from
-  `legalIntents`; also the screen-reader path through a turn.
-- **Choice sheets:** one renderer per `PendingChoice` kind (14 kinds). A choice switches to the
-  station holding its candidates and rings them in place; the sheet repeats candidates as tiles
-  only when some cannot be ringed on screen (blind deck tops, hand + discard mixes). Source card,
-  prompt, min/max and Decline are always shown (ui-spec §4). An operation choice (which PLAY a
-  free play resolves, which operation to duplicate) shows the card with each printed operation
-  as a tappable block. Destination choices remember their default for the game. The choice sheet takes the dock's place in the column rather than rising
-  over a scrim, so the ringed board above stays visible and tappable; it folds to its header.
-  Confirm is enabled only when the engine's `checkSelection` accepts the selection.
-- **Read at the top, act at the bottom:** everything pressed to act lives in the bottom 40%.
-
 ## 5. Async screens
 
 - **Hails (inbox):** games waiting on you first (score, Stardate, the opponent's last turn in
@@ -98,13 +46,11 @@ detail: everything.
 - **Opponent view:** their tiles in salmon, read-only; hidden information as locked counts (hand 5,
   Log 1), never as a gap.
 
-## 6. What stays LCARS
-
-Keep: seat colours (ice = you, salmon = opponent), one hue per system, Antonio for chrome and
-numbers / Barlow for sentences, red = alert only, state drawn over cards. Drop on phones: capped
-bars and the console strip, printed faces as the default view, Option-hold zoom and double-click
-(long-press and tap-the-line replace them). Relaxed: "no modal shows a copy of a card" — candidate
-tiles appear in a sheet only when they cannot be ringed in place.
+On the console, the online status line sits under the head bar (`online/OnlineStrip.tsx`), the
+Menu has **Previously on…** and **Back to Hails**, and Settings holds the standing orders and the seat
+link. A seat has no engine state, so the console asks the server's list of legal moves instead of the
+engine: which hand cards are lit, what the card detail can run, Orders and the step button. It
+gives no "why not" reasons, does-nothing warnings or ~VP online.
 
 ## 7. Async model
 
@@ -154,31 +100,6 @@ presence  game_id · seat · last_seen                             in memory; dr
 The file store keeps one JSON document per game as today (atomic temp+rename), split into a
 public part and a secret part.
 
-## 8. Accessibility
-
-44px targets, focus rings, `prefers-reduced-motion`; each Shorthand line is `role="img"` labelled
-with its English sentence; Orders is a complete list-based way to play; colour is never alone.
-
-## 9. Build order
-
-1. **Shorthand compiler and glyphs** — `src/engine/shorthand.ts`, `src/ui/shorthand.tsx`, tests,
-   desktop detail and Details view. _(done)_
-2. **`<CardTile>` densities** — container-query tile with state overlays and lit lines from
-   `canPlay` / `canActivate`. It powers the phone and tablet shells; the desktop console keeps the
-   printed scans (its Details toggle already shows Shorthand). _(done: `src/ui/tile/`)_
-3. **Phone shell** — header, stations, dock, sheet host, choice sheets per kind, Orders, opponent
-   view; shell switch by viewport (§2). _(done: `src/ui/mobile/`; local hot-seat/solo through the
-   store — the async screens of §5 arrive with step 4)_
-4. **Authoritative async server** — intents API, seat tokens, projections, version checks,
-   undo-until-reveal, standing orders, deadlines, SSE, recap built from the log. _(done —
-   `server/README.md`, `src/session/online.ts`; the phone and tablet shells play it through
-   `src/ui/online/`: Hails, new game + invite, join by link, Previously on…, standing orders,
-   the online status line)_
-5. **Presence and live values** — "on the bridge" (_done_: presence per seat over SSE, shown in
-   Hails and the status line) and live numbers on variable amounts (_done_: `withLiveValues`,
-   `docs/shorthand.md` §5; phone tiles and the desktop detail, local play only). Trait resonance
-   (lighting the in-play cards a line refers to) is not built yet.
-
 ## 10. Playing online
 
 ```bash
@@ -201,12 +122,9 @@ computer, which is enough to try it in two browser tabs.
   address instead — the hosted setup serves both from one place ([`deploy.md`](deploy.md)). Point
   it elsewhere from the Hails footer.
 - **Seats live on the device** (localStorage): clearing site data forgets them, and an answered
-  invite link cannot take the seat back (it was retired on joining). **Menu → Copy my seat link**
+  invite link cannot take the seat back (it was retired on joining). **Menu → Settings → Copy my seat link**
   gives a link with the seat's own token: open it on another device to play there, or keep it as
   a backup. Anyone holding it plays that seat.
-- **Online always uses the phone or tablet shell.** The LCARS console reads the local engine
-  state for its legality and detail views; on a wide screen an online game opens in the tablet
-  shell, which reads only the seat view.
 
 ### Known limits
 

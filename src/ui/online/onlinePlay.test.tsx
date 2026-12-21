@@ -25,6 +25,7 @@ import { loadBrowserCatalog } from '../browserCatalog'
 import { useGameStore } from '../store'
 import { setOnlineClientFactory } from './controller'
 import { OnlineLobby } from './OnlineLobby'
+import App from '../App'
 import { loadSeats, removeSeat } from './seats'
 ;(
 	globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
@@ -177,6 +178,94 @@ describe('online play through the store', () => {
 		const s = useGameStore.getState()
 		expect(s.online).toBeNull()
 		expect(s.projected).toBeNull()
+	})
+})
+
+describe('online play on the console', () => {
+	it('draws the console from the seat view and plays a card the server lists', async () => {
+		const created = await service.create({
+			players: [
+				{ deck: 'PIC', boardSide: 'BASIC' },
+				{ deck: 'SHR', boardSide: 'BASIC' },
+			],
+		})
+		const creds = created.tokens.map((token) => ({
+			gameId: created.gameId,
+			token,
+		}))
+		// whoever opens
+		const first = (await service.view(created.gameId, creds[0]!.token)).yourMove
+			? 0
+			: 1
+		const st = useGameStore.getState
+		st().openOnline(creds[first]!)
+		await until(() => st().online?.view != null)
+		const host = document.createElement('div')
+		document.body.appendChild(host)
+		const root = createRoot(host)
+		await act(async () => {
+			root.render(<App />)
+			st().dismissRecap()
+		})
+		for (let i = 0; i < 20 && st().projected?.phase.k !== 'ACTION'; i++) {
+			const v = st().online!.view!.version
+			act(() =>
+				st().dispatch(
+					nextAutoIntent(st().projected as unknown as GameState, st().legal)!,
+				),
+			)
+			await until(() => st().online!.view!.version > v)
+		}
+		expect(st().projected!.phase.k).toBe('ACTION')
+		expect(host.querySelector('.frame.console')).not.toBeNull()
+		expect(host.querySelector('.ol-strip')!.textContent).toContain('Your move')
+		expect(host.textContent).not.toContain('pass the device')
+		expect(host.querySelector('.topbar-actions')!.textContent).toContain(
+			'End Action Step',
+		)
+
+		// the hand is lit from the server's list, and only from it
+		const playable = new Set(
+			st().legal.flatMap((it) => (it.t === 'PLAY_CARD' ? [it.iid] : [])),
+		)
+		expect(playable.size).toBeGreaterThan(0)
+		const iid = [...playable][0]!
+		act(() => st().setDetail(iid))
+		const runs = [...host.querySelectorAll('.detail-modal .op-activate')]
+		expect(runs).toHaveLength(
+			st().legal.filter((it) => 'iid' in it && it.iid === iid).length,
+		)
+		const before = st().online!.view!.version
+		await act(async () => (runs[0] as HTMLButtonElement).click())
+		await until(() => (st().online?.view?.version ?? 0) > before)
+		expect(st().error).toBeNull()
+
+		// the menu carries the online doors, Settings the seat's own
+		const menu = host.querySelector<HTMLButtonElement>('.head-menu > button')!
+		act(() => menu.click())
+		const items = [...host.querySelectorAll('.head-menu-item')].map(
+			(b) => b.textContent,
+		)
+		expect(items).toEqual([
+			'Previously on…',
+			'Reference',
+			'Settings',
+			'Back to Hails',
+		])
+		act(() => st().setSettingsOpen(true))
+		expect(host.querySelector('.settings-drawer')!.textContent).toContain(
+			'Copy my seat link',
+		)
+
+		// the other captain's device: nothing to press, no hand-off
+		await act(async () => st().openOnline(creds[first === 0 ? 1 : 0]!))
+		await until(() => st().online?.view != null)
+		await act(async () => st().dismissRecap())
+		expect(host.querySelector('.ol-strip')!.textContent).toMatch(/Waiting for/)
+		expect(host.querySelector('.topbar-actions .btn-primary')).toBeNull()
+		expect(host.textContent).not.toMatch(/pass (the )?device/i)
+		await act(async () => root.unmount())
+		host.remove()
 	})
 })
 

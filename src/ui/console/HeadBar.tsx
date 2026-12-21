@@ -27,7 +27,7 @@ import { DeltaCounter } from '../delta'
 import { Icon } from '../icons'
 import { OrdersPanel } from '../OrdersPanel'
 import { openReplay } from '../replay'
-import { orderCount } from '../mobile/facts'
+import { orderCount } from '../facts'
 import { useViewerLegal } from '../tile/legal'
 import { phaseLabel, RESOURCE_LABEL, seatLabel } from '../format'
 import { useConsoleUi } from './consoleUi'
@@ -59,7 +59,12 @@ export function HeadBar({
 		phase === 'ACTION' && !pending && (active?.actions.available ?? 0) === 0
 	// every legal move in one list (O, or the button beside the primary step)
 	const [ordersOpen, setOrdersOpen] = useState(false)
-	const orders = orderCount(useViewerLegal())
+	const legal = useViewerLegal()
+	const orders = orderCount(legal)
+	// online the step is only ours to end when the server lists it, and one
+	// submission travels at a time
+	const online = useGameStore((s) => s.online !== null)
+	const sending = useGameStore((s) => s.online?.busy === true)
 	useShortcut('o', () => setOrdersOpen((o) => !o))
 	// public information only: hidden cards' printed VP never shows
 	const vp = useMemo(
@@ -69,6 +74,14 @@ export function HeadBar({
 
 	const action = useMemo(() => {
 		if (pending) return null
+		if (
+			online &&
+			(sending ||
+				!legal.some(
+					(it) => it.t === 'START' || it.t === 'PASS' || it.t === 'END_TURN',
+				))
+		)
+			return null
 		switch (phase) {
 			case 'SETUP':
 				return { label: 'Start game', kind: 'start' as const }
@@ -81,7 +94,7 @@ export function HeadBar({
 			default:
 				return null
 		}
-	}, [pending, phase])
+	}, [pending, phase, online, sending, legal])
 
 	const onPrimary = useCallback(() => {
 		if (action === null) return
@@ -206,6 +219,7 @@ function UndoButton() {
 	const undo = useGameStore((s) => s.undo)
 	const canUndo = useGameStore((s) => s.canUndo)
 	const session = useSession()
+	const online = useGameStore((s) => s.online !== null)
 	const locked = session !== null && session.log.length > 0 && !canUndo
 	return (
 		<button
@@ -214,9 +228,11 @@ function UndoButton() {
 			onClick={undo}
 			disabled={!canUndo}
 			title={
-				locked
-					? `${undoPolicyLabel(session?.setup.mode, session?.opponents)} — ${isSpectator(session?.opponents) ? 'spectator' : 'at a turn boundary'}`
-					: undoPolicyLabel(session?.setup.mode, session?.opponents)
+				online
+					? 'Undo works on your own turn until something new is revealed to you'
+					: locked
+						? `${undoPolicyLabel(session?.setup.mode, session?.opponents)} — ${isSpectator(session?.opponents) ? 'spectator' : 'at a turn boundary'}`
+						: undoPolicyLabel(session?.setup.mode, session?.opponents)
 			}
 		>
 			Undo
@@ -287,7 +303,8 @@ function FullscreenButton() {
 	)
 }
 
-/** Everything that is not this turn: Replay, Reference, Settings, New game. */
+/** Everything that is not this turn: Replay, Reference, Settings, New game.
+ *  Online: the opponent's last turn instead of Replay, and back to Hails. */
 function HeadMenu() {
 	const open = useConsoleUi((s) => s.menuOpen)
 	const setOpen = useConsoleUi((s) => s.setMenuOpen)
@@ -295,6 +312,8 @@ function HeadMenu() {
 	const openReference = useGameStore((s) => s.openReference)
 	const setSettingsOpen = useGameStore((s) => s.setSettingsOpen)
 	const newGame = useGameStore((s) => s.newGame)
+	const showRecap = useGameStore((s) => s.showRecap)
+	const online = useGameStore((s) => s.online !== null)
 	const close = useCallback(() => setOpen(false), [setOpen])
 	useEscape(open, close)
 	// a click anywhere else closes it
@@ -334,10 +353,17 @@ function HeadMenu() {
 			</button>
 			{open && (
 				<span className="head-menu-list" role="menu" aria-label="Menu">
-					{item('Replay', openReplay, session === null)}
+					{online
+						? item('Previously on…', showRecap)
+						: item('Replay', openReplay, session === null)}
 					{item('Reference', () => openReference())}
 					{item('Settings', () => setSettingsOpen(true))}
-					{item('New game', newGame)}
+					{online
+						? item('Back to Hails', () => {
+								newGame()
+								window.location.hash = 'hails'
+							})
+						: item('New game', newGame)}
 				</span>
 			)}
 		</span>

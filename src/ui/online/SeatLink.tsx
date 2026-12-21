@@ -20,23 +20,14 @@ export async function copyText(text: string): Promise<boolean> {
 	}
 }
 
-export function SeatLink({
-	creds,
-	pill = 'pb-pill',
-	note = 'pb-note',
-}: {
-	creds: SeatCredentials
-	/** button / note classes of the surrounding sheet */
-	pill?: string
-	note?: string
-}) {
+export function SeatLink({ creds }: { creds: SeatCredentials }) {
 	const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle')
 	const link = inviteLink(appUrl(), creds)
 	return (
 		<>
 			<button
 				type="button"
-				className={pill}
+				className="btn"
 				onClick={() => {
 					void copyText(link).then((ok) => setState(ok ? 'copied' : 'failed'))
 				}}
@@ -53,7 +44,7 @@ export function SeatLink({
 					onFocus={(e) => e.currentTarget.select()}
 				/>
 			)}
-			<p className={note}>
+			<p className="ol-muted">
 				{state === 'failed'
 					? 'Copying isn’t allowed here; copy the link by hand. '
 					: ''}

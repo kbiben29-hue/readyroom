@@ -20,7 +20,7 @@ import { CardSprite } from '../cards'
 import { DeltaCounter } from '../delta'
 import { Icon } from '../icons'
 import { LocationCard } from '../location'
-import { burnForecast } from '../mobile/facts'
+import { burnForecast } from '../facts'
 import { RESOURCE_LABEL, seatLabel } from '../format'
 import {
 	useGameStore,
@@ -154,7 +154,7 @@ export function OpponentBand({ seat }: { seat: Seat }) {
 							{incidents} Incident{incidents === 1 ? '' : 's'}
 						</span>
 					)}
-					<BotTicker variant="console" />
+					<BotTicker />
 					<button
 						type="button"
 						className={`btn micro band-screen${viewscreen ? ' btn-active' : ''}`}

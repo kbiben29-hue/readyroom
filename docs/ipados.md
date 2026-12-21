@@ -43,9 +43,8 @@ through Tauri's development command. Developer Mode may be required on the iPad.
 
 The iOS-specific bundle ID is `io.github.kbiben29hue.readyroom`; change it before
 initializing if your Apple account uses another identifier. iPadOS 16+ is the
-configured minimum. Both portrait and landscape are declared. The tablet layout
-is selected automatically on large touch screens; the layout menu can still
-select the desktop console manually. Small Split View windows use the phone UI.
+configured minimum. Both portrait and landscape are declared. The console
+is scaled to fit the screen or Split View window; there is no other layout.
 
 ## Offline use and saves
 

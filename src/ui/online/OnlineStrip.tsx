@@ -1,4 +1,4 @@
-// The online status line under the phone header (docs/ui-mobile.md §5): a
+// The online status line under the console's head bar (docs/ui-mobile.md §5): a
 // decision owed on the other captain's turn, with its deadline; otherwise whose
 // move it is, whether they are on the bridge, and whether the live link holds.
 

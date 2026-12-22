@@ -19,16 +19,16 @@ Goal: Ready Room looks, sounds and feels as finished as Kris's **LotR LCG** (kbi
 
 ## Where Ready Room is behind (the list)
 
-|              | LotR / Arkham                                                                    | Ready Room now                                                                                                                   |
-| ------------ | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Screen       | One stage scaled into the safe area; Arkham has its own upright mode             | Fitted PC console everywhere; an upright phone stacks the same table                                                             |
-| First screen | Title screen with art and mood, box → scenario → mode, decks                     | Goes straight to a toolbar of buttons and a setup form                                                                           |
-| Table        | Felt / scene behind the cards, things drifting in the background                 | Flat black panels, dashed "EMPTY" boxes, debug counters ("hand 5 duty 0 loc 0…") on screen                                       |
-| Cards        | Fly between deck, hand, table and discard; fanned hand; hold any card to read it | Cards never move (a design rule); hold + hover zoom only on desktop                                                              |
-| Choices      | The cards themselves, in a tray that tucks away                                  | Mostly cards, some lists and text buttons                                                                                        |
-| Sound        | Ambience beds per scene, a tap on every press, sounds for every kind of event    | 15 event sounds and a menu theme; silence the rest of the time                                                                   |
-| Big moments  | Enemies loom in, shake / hit flash, stamps, parchment story pages, end screens   | Red alert flash; plain end screen                                                                                                |
-| Toolbar      | A few buttons; the rest in menus                                                 | Session / Undo / Replay / Reference / Rules / Card list / Shorthand / Deck review / Details / Reveal all / Layout always showing |
+|              | LotR / Arkham                                                                    | Ready Room now                                                                             |
+| ------------ | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Screen       | One stage scaled into the safe area; Arkham has its own upright mode             | Fitted PC console everywhere; an upright phone stacks the same table                       |
+| First screen | Title screen with art and mood, box → scenario → mode, decks                     | Goes straight to a toolbar of buttons and a setup form                                     |
+| Table        | Felt / scene behind the cards, things drifting in the background                 | Flat black panels, dashed "EMPTY" boxes, debug counters ("hand 5 duty 0 loc 0…") on screen |
+| Cards        | Fly between deck, hand, table and discard; fanned hand; hold any card to read it | Cards never move (a design rule); hold + hover zoom only on desktop                        |
+| Choices      | The cards themselves, in a tray that tucks away                                  | Mostly cards, some lists and text buttons                                                  |
+| Sound        | Ambience beds per scene, a tap on every press, sounds for every kind of event    | 15 event sounds and a menu theme; silence the rest of the time                             |
+| Big moments  | Enemies loom in, shake / hit flash, stamps, parchment story pages, end screens   | Red alert flash; plain end screen                                                          |
+| Toolbar      | A few buttons; the rest in menus                                                 | Undo, the step and Menu; the rest in an LCARS side panel                                   |
 
 ## Part 1: The frame
 
@@ -39,7 +39,7 @@ Goal: Ready Room looks, sounds and feels as finished as Kris's **LotR LCG** (kbi
 - [x] **2. Upright phone mode.** _(done 2026-12-20)_ In place of the "turn sideways" hint, a real upright layout like Arkham's vertical
       mode (`src/ui/Stage.tsx` in Arklcg-): your area and hand at the bottom, Market / Neutral Zone above, opponent
       as a thin band on top. Sideways stays exactly as it is.
-- [ ] **3. Clean up the toolbar.** Keep End step, Undo and a menu button in the top bar. Move Replay, Reference,
+- [x] **3. Clean up the toolbar.** _(done 2026-12-21; Orders, Log, Fullscreen and the AI move list went into the menu too)_ Keep End step, Undo and a menu button in the top bar. Move Replay, Reference,
       Rules, Card list, Shorthand, Deck review, Details, Reveal all and Session into that menu (an LCARS side panel).
       Keyboard shortcuts keep working.
 - [ ] **4. Take the debug text off the table.** Drop or hide behind Details the counter strings ("hand 5 duty 0

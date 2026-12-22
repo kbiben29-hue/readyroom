@@ -1,5 +1,5 @@
 // The game log as a drawer on the right edge of the board. It opens only when
-// asked — L, or the Log button in the head bar — never by itself, and L, Esc or
+// asked — L, or Log in the menu — never by itself, and L, Esc or
 // the button close it. It sits under the modals, so clicking a log row opens
 // the card detail on top of it.
 

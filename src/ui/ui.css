@@ -1300,8 +1300,8 @@ h3,
 /* Option-held zoom: the card lifts out of the board to the middle of the
  * screen at 3×.
  *
- * Top of the stack (above the choice bar at 60, the drawers at 50 and the
- * modals at 40): reading a card is most often exactly what you are doing while
+ * Top of the stack (above the choice bar at 60, the drawers at 65 and the
+ * modals at 68): reading a card is most often exactly what you are doing while
  * a choice is pending, so a prompt covering the zoom defeats the feature. It
  * can sit there safely because `pointer-events: none` means it never
  * intercepts a click — whatever is underneath stays operable, and the zoom is
@@ -1519,7 +1519,8 @@ h3,
 	position: fixed;
 	inset: 0;
 	background: #000000cc;
-	z-index: 40;
+	/* over a waiting choice (60) and the drawers (65) */
+	z-index: 68;
 	display: flex;
 	align-items: center;
 	justify-content: center;
@@ -2169,7 +2170,8 @@ h3,
 	position: fixed;
 	inset: 0;
 	background: #000000b3;
-	z-index: 50;
+	/* above a waiting choice (60): you open one to look something up for it */
+	z-index: 65;
 	display: flex;
 	justify-content: flex-end;
 	/* never under the notch, the clock or the home bar */
@@ -3442,15 +3444,6 @@ h3,
 	border-left: 6px solid var(--periwinkle);
 	border-radius: 4px;
 	font-size: 13px;
-}
-.btn.micro.bot-icon {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	min-width: 32px;
-	min-height: 30px;
-	padding: 0 7px;
-	font-size: 12px;
 }
 .bot-glyph {
 	display: block;

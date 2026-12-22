@@ -1105,7 +1105,7 @@ export function CardDetailHost() {
 	const viewer = useViewerSeat()
 	const pendingChoice = usePendingChoice()
 	// Glyphs belong to the full-text card; over the printed art they repeat
-	// what the English already says (Settings → Card faces).
+	// what the English already says (Menu → Card text).
 	const glyphs = useGameStore((s) => s.showCardDetails)
 	const printed = useMemo(() => {
 		const stcc = def === null ? null : stccCard(def)

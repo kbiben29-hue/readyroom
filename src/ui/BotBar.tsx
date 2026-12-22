@@ -1,6 +1,6 @@
 // The house AI's controls (todo/15 §4) in a local game against it. The status
 // sits in the head bar (BotStatus: which seat's bot is deciding, at what
-// level, and the button that opens the move history), the ticker in the
+// level; its move history opens from the menu), the ticker in the
 // opponent band (BotTicker.tsx), and the strip itself (BotBar) is only the
 // spectator's controls: Pause / Resume, Step (one bot intent), whose side the
 // view shows, and a reveal-both-hands toggle.
@@ -20,7 +20,6 @@ import {
 } from '../session/opponents'
 import { seatLabel } from './format'
 import { useGameStore, type BotSpeed } from './store'
-import { BotHistoryButton } from './BotTicker'
 
 export const SPEED_LABEL: Record<BotSpeed, string> = {
 	slow: 'Slow',
@@ -152,7 +151,8 @@ export function BotBar() {
 }
 
 /** The console head bar's House AI segment: a pulse and "P2 · Normal…" while
- *  it thinks (the full sentence for screen readers), and the Moves button. */
+ *  it thinks (the full sentence for screen readers). Its move history is in
+ *  the menu, and behind the ticker in the opponent band. */
 export function BotStatus() {
 	const opponents = useGameStore((s) => s.session?.opponents)
 	const local = useGameStore((s) => s.online === null)
@@ -162,8 +162,13 @@ export function BotStatus() {
 	const paused = useGameStore((s) => s.botPaused)
 	if (!local || !hasBots(opponents)) return null
 	const full = status(thinking, botToMove, paused, over)
+	const idle = full === ''
 	return (
-		<span className="head-bot" role="group" aria-label="House AI">
+		<span
+			className={`head-bot${idle ? ' head-bot-idle' : ''}`}
+			role="group"
+			aria-label="House AI"
+		>
 			<span
 				className={`bot-status${thinking !== null ? ' bot-thinking' : ''}`}
 				title={full}
@@ -178,7 +183,6 @@ export function BotStatus() {
 					{full}
 				</span>
 			</span>
-			<BotHistoryButton compact />
 		</span>
 	)
 }

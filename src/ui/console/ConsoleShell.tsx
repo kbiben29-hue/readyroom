@@ -2,15 +2,15 @@
 // for every device (ConsoleFit scales it to the screen), local or online,
 // laid out like the table it stands for —
 //
-//   head bar    this turn, your pool, Undo · Orders · step · Log · Menu
+//   head bar    this turn, your pool, Undo · step · Menu
 //   ─────────────────────────────────────────────────────────────────────
 //   opponent    their hand (face down), decks, pool, tracks, cards in play
 //   shared      Market ×4 · Neutral Zone ×3 · Stardate / Incident / Junk
 //   you         your in-play area · your crew console
 //   hand dock   your Draw and Discard, your hand peeking up from the edge
 //
-// with three layers that open only on request: the hand lifted (hover, tap,
-// H), the opponent on the viewscreen (V) and the log drawer (L). Cards size
+// with layers that open only on request: the hand lifted (hover, tap, H), the
+// opponent on the viewscreen (V), the log drawer (L) and the menu. Cards size
 // themselves to the height the board has (--card-w in console.css), so on a
 // laptop or an iPad everything a turn needs is on one screen.
 
@@ -38,6 +38,7 @@ import { useConsoleUi } from './consoleUi'
 import { HandDock } from './HandDock'
 import { HeadBar } from './HeadBar'
 import { LogDrawer } from './LogDrawer'
+import { MenuPanel } from './MenuPanel'
 import { OpponentBand } from './OpponentBand'
 import { Viewscreen } from './Viewscreen'
 import './console.css'
@@ -57,26 +58,29 @@ export function ConsoleShell({ state }: { state: GameState }) {
 	const incidentsLeft = state.zones['INCIDENT_DECK']?.length ?? 0
 	const alert = incidentsLeft <= 1 && state.result === null
 	return (
-		<ConsoleFit>
-			<div className={`frame console${alert ? ' frame-alert' : ''}`}>
-				<HeadBar state={state} incidentsLeft={incidentsLeft} />
-				<div className="frame-body">
-					<OnlineStrip />
-					<BotBar />
-					<ErrorBanner />
-					<WarningBanner />
-					<RecoverableErrorBoundary title="while rendering the board">
-						<Board />
-					</RecoverableErrorBoundary>
+		<>
+			<ConsoleFit>
+				<div className={`frame console${alert ? ' frame-alert' : ''}`}>
+					<HeadBar state={state} incidentsLeft={incidentsLeft} />
+					<div className="frame-body">
+						<OnlineStrip />
+						<BotBar />
+						<ErrorBanner />
+						<WarningBanner />
+						<RecoverableErrorBoundary title="while rendering the board">
+							<Board />
+						</RecoverableErrorBoundary>
+					</div>
+					<PassDeviceBar state={state} />
+					<ChoicePanel />
+					<CardZoom />
+					<FlightLayer />
+					<BotHistory />
+					<BotHighlight />
 				</div>
-				<PassDeviceBar state={state} />
-				<ChoicePanel />
-				<CardZoom />
-				<FlightLayer />
-				<BotHistory />
-				<BotHighlight />
-			</div>
-		</ConsoleFit>
+			</ConsoleFit>
+			<MenuPanel />
+		</>
 	)
 }
 

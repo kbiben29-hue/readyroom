@@ -182,44 +182,6 @@ export function BotTicker() {
 
 /** The bot bar's button that opens the history (always reachable, also when
  *  the ticker is idle). */
-export function BotHistoryButton({ compact }: { compact: boolean }) {
-	const { spectator } = useTickerContext()
-	const count = useGameStore((s) => s.botLog.moves.length)
-	const open = useGameStore((s) => s.openBotHistory)
-	return (
-		<button
-			type="button"
-			className={`btn micro${compact ? ' bot-icon' : ''}`}
-			onClick={() => open(null)}
-			disabled={count === 0}
-			aria-label="House AI move history"
-			title="House AI move history"
-		>
-			{compact ? (
-				<svg
-					className="bot-glyph"
-					viewBox="0 0 16 16"
-					width="14"
-					height="14"
-					aria-hidden="true"
-					focusable="false"
-				>
-					<path
-						d="M2 3h12M2 8h12M2 13h8"
-						stroke="currentColor"
-						strokeWidth="1.8"
-						fill="none"
-					/>
-				</svg>
-			) : spectator ? (
-				'Moves'
-			) : (
-				'AI turn'
-			)}
-		</button>
-	)
-}
-
 // ---------------------------------------------------------------------------
 // the "Why?" panel
 // ---------------------------------------------------------------------------

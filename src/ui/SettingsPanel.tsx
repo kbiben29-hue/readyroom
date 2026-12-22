@@ -1,6 +1,6 @@
 // The settings drawer: the per-device preferences that used to crowd the
-// console strip and the House AI bar — colour theme, sound, House AI speed
-// and card faces — plus the dev-only "reveal all".
+// console strip and the House AI bar — colour theme, sound and House AI speed.
+// Card text and the dev-only Reveal all are switches in the menu itself.
 
 import { hasBots } from '../session/opponents'
 import { SPEED_LABEL } from './BotBar'
@@ -31,11 +31,6 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
 	const botGame = useGameStore(
 		(s) => s.online === null && hasBots(s.session?.opponents),
 	)
-	const showCardDetails = useGameStore((s) => s.showCardDetails)
-	const setShowCardDetails = useGameStore((s) => s.setShowCardDetails)
-	const revealAll = useGameStore((s) => s.revealAll)
-	const setRevealAll = useGameStore((s) => s.setRevealAll)
-	const debug = import.meta.env.DEV || !!import.meta.env.VITE_REVEAL_ALL
 	return (
 		<div className="drawer-backdrop" onClick={onClose}>
 			<aside
@@ -87,34 +82,7 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
 							</select>
 						</label>
 					)}
-					<label
-						className="layout-switch"
-						title="The printed card art (default) or the full text card"
-					>
-						<span className="nav-label">Card faces</span>
-						<select
-							value={showCardDetails ? 'text' : 'art'}
-							onChange={(e) => setShowCardDetails(e.target.value === 'text')}
-							aria-label="Card faces"
-						>
-							<option value="art">Printed art</option>
-							<option value="text">Full text</option>
-						</select>
-					</label>
 					<OnlineSettings />
-					{debug && (
-						<label
-							className="layout-switch"
-							title="dev/debug: show every card (including hidden zones)"
-						>
-							<span className="nav-label">Reveal all (debug)</span>
-							<input
-								type="checkbox"
-								checked={revealAll}
-								onChange={(e) => setRevealAll(e.target.checked)}
-							/>
-						</label>
-					)}
 				</div>
 			</aside>
 		</div>

@@ -241,14 +241,20 @@ describe('online play on the console', () => {
 		expect(st().error).toBeNull()
 
 		// the menu carries the online doors, Settings the seat's own
-		const menu = host.querySelector<HTMLButtonElement>('.head-menu > button')!
+		const menu = host.querySelector<HTMLButtonElement>('.menu-btn')!
 		act(() => menu.click())
-		const items = [...host.querySelectorAll('.head-menu-item')].map(
+		const items = [...host.querySelectorAll('.menu-item .menu-label')].map(
 			(b) => b.textContent,
 		)
 		expect(items).toEqual([
+			'Orders',
+			'Log',
+			'Rules',
+			'Card list',
+			'Shorthand',
+			'Deck review',
+			'Card text',
 			'Previously on…',
-			'Reference',
 			'Settings',
 			'Back to Hails',
 		])

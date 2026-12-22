@@ -138,7 +138,7 @@ describe('app smoke (jsdom)', () => {
 		expect((host.textContent ?? '').length).toBeGreaterThan(0)
 	})
 
-	it('one Reference menu tabs between its panels; Settings holds the preferences', () => {
+	it('the menu opens each reference panel, which tab between them; Settings holds the preferences', () => {
 		act(() => {
 			useGameStore.getState().loadCatalog()
 			useGameStore.getState().startGame(config())
@@ -149,24 +149,27 @@ describe('app smoke (jsdom)', () => {
 				(b) => b.textContent?.trim() === text,
 			)!
 		expect(host.textContent).not.toContain('MODE ·')
-		// Reference and Settings sit in the head bar's Menu
+		// each panel and Settings sit in the head bar's Menu
+		const item = (label: string) =>
+			[...host.querySelectorAll<HTMLElement>('.menu-item')].find(
+				(b) => b.querySelector('.menu-label')?.textContent === label,
+			)!
 		act(() => button('Menu').click())
-		act(() => button('Reference').click())
+		act(() => item('Rules').click())
 		expect(host.querySelector('[aria-label="Rules drawer"]')).not.toBeNull()
 		const tabs = host.querySelector('[role="tablist"][aria-label="Reference"]')!
 		act(() => button('Card list', tabs).click())
 		expect(host.querySelector('[aria-label="Rules drawer"]')).toBeNull()
 		expect(host.querySelector('[aria-label="Card list"]')).not.toBeNull()
 		act(() => useGameStore.getState().setCardListOpen(false))
-		// the button reopens the menu on the last tab
 		act(() => button('Menu').click())
-		act(() => button('Reference').click())
+		act(() => item('Card list').click())
 		expect(host.querySelector('[aria-label="Card list"]')).not.toBeNull()
 		act(() => useGameStore.getState().setCardListOpen(false))
 		act(() => button('Menu').click())
-		act(() => button('Settings').click())
+		act(() => item('Settings').click())
 		const settings = host.querySelector('[aria-label="Settings"]')!
 		expect(settings.textContent).not.toContain('Layout')
-		expect(settings.textContent).toContain('Card faces')
+		expect(settings.textContent).toContain('Sound effects')
 	}, 20_000) // renders the whole card list: slow under a loaded machine
 })

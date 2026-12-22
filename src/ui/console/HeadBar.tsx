@@ -1,16 +1,18 @@
 // The console's one head bar (docs/ui-lcars.md §4). It carries this turn and
-// the doors to everything else, in one 38px row where there used to be four
-// bars (title, session nav, counters, status):
+// three buttons, in one 38px row where there used to be four bars (title,
+// session nav, counters, status):
 //
 //   cap · phase · turn · action tray · your pool · ~VP · alerts · House AI ·
-//   Undo · Orders · primary step · Log · Fullscreen · Menu
+//   Undo · primary step · Menu
+//
+// Everything else is a block in the menu panel (MenuPanel.tsx).
 //
 // The counters it replaced are decks on the table now (CentrePiles, the hand
 // dock, the opponent band); the end conditions show here only when they are
 // close — the Burn at ≤2 Incidents, Resolution once triggered.
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import type { GameState, LogEntry } from '../../engine/state'
+import { useCallback, useMemo, useState } from 'react'
+import type { GameState } from '../../engine/state'
 import { estimateScore } from '../../session/log'
 import { isSpectator } from '../../session/opponents'
 import {
@@ -26,17 +28,11 @@ import { BotStatus } from '../BotBar'
 import { DeltaCounter } from '../delta'
 import { Icon } from '../icons'
 import { OrdersPanel } from '../OrdersPanel'
-import { openReplay } from '../replay'
-import { orderCount } from '../facts'
 import { useViewerLegal } from '../tile/legal'
 import { phaseLabel, RESOURCE_LABEL, seatLabel } from '../format'
-import { useConsoleUi } from './consoleUi'
-import { useEscape, useShortcut } from './useShortcut'
-import {
-	fullscreenAvailable,
-	toggleFullscreen,
-	useFullscreen,
-} from './fullscreen'
+import { useConsoleUi, useFreshLog } from './consoleUi'
+import { useShortcut } from './useShortcut'
+import { fullscreenAvailable, toggleFullscreen } from './fullscreen'
 
 export function HeadBar({
 	state,
@@ -57,15 +53,15 @@ export function HeadBar({
 	// nothing left to spend: the one obvious next move is ending the step
 	const outOfActions =
 		phase === 'ACTION' && !pending && (active?.actions.available ?? 0) === 0
-	// every legal move in one list (O, or the button beside the primary step)
-	const [ordersOpen, setOrdersOpen] = useState(false)
+	// every legal move in one list (O, or Orders in the menu)
+	const ordersOpen = useConsoleUi((s) => s.ordersOpen)
+	const setOrdersOpen = useConsoleUi((s) => s.setOrdersOpen)
 	const legal = useViewerLegal()
-	const orders = orderCount(legal)
 	// online the step is only ours to end when the server lists it, and one
 	// submission travels at a time
 	const online = useGameStore((s) => s.online !== null)
 	const sending = useGameStore((s) => s.online?.busy === true)
-	useShortcut('o', () => setOrdersOpen((o) => !o))
+	useHeadShortcuts()
 	// public information only: hidden cards' printed VP never shows
 	const vp = useMemo(
 		() => (real === null ? null : estimateScore(real, viewer, viewer)),
@@ -179,16 +175,6 @@ export function HeadBar({
 				<BotStatus />
 				<div className="topbar-actions">
 					<UndoButton />
-					{phase !== 'SETUP' && (
-						<button
-							type="button"
-							className="btn orders-btn"
-							onClick={() => setOrdersOpen(true)}
-							title="Every legal move right now (O)"
-						>
-							Orders <span className="orders-n">{orders}</span>
-						</button>
-					)}
 					{ordersOpen && <OrdersPanel onClose={() => setOrdersOpen(false)} />}
 					{action !== null && (
 						<button
@@ -206,9 +192,7 @@ export function HeadBar({
 								: action.label}
 						</button>
 					)}
-					<LogButton />
-					<FullscreenButton />
-					<HeadMenu />
+					<MenuButton />
 				</div>
 			</header>
 		</div>
@@ -240,32 +224,23 @@ function UndoButton() {
 	)
 }
 
-/** L, or this button: the log drawer. It never opens by itself; the count is
- *  what the other side has done since you last looked. */
-function LogButton() {
-	const projected = useProjected()
-	const viewer = useViewerSeat()
-	const open = useConsoleUi((s) => s.logOpen)
-	const seen = useConsoleUi((s) => s.logSeen)
-	const setLogOpen = useConsoleUi((s) => s.setLogOpen)
-	const log = (projected?.log ?? []) as unknown as LogEntry[]
-	const fresh = open
-		? 0
-		: log.slice(seen).filter((e) => e.seat !== undefined && e.seat !== viewer)
-				.length
-	const toggle = () => setLogOpen(!open, log.length)
-	useShortcut('l', toggle)
+/** Opens the menu panel (MenuPanel.tsx), where everything else lives. Its
+ *  badge counts what the other side did since you last looked at the log. */
+function MenuButton() {
+	const open = useConsoleUi((s) => s.menuOpen)
+	const setOpen = useConsoleUi((s) => s.setMenuOpen)
+	const fresh = useFreshLog()
 	return (
 		<button
 			type="button"
-			className={`btn head-btn${open ? ' btn-active' : ''}`}
-			onClick={toggle}
+			className={`btn head-btn menu-btn${open ? ' btn-active' : ''}`}
+			aria-haspopup="dialog"
 			aria-expanded={open}
-			title="Game log (L)"
+			onClick={() => setOpen(!open)}
 		>
-			Log
+			Menu
 			{fresh > 0 && (
-				<span className="head-badge" aria-label={`${fresh} new`}>
+				<span className="head-badge" aria-label={`${fresh} new in the log`}>
 					{fresh}
 				</span>
 			)}
@@ -273,99 +248,20 @@ function LogButton() {
 	)
 }
 
-function FullscreenButton() {
-	const full = useFullscreen()
-	const [offered] = useState(fullscreenAvailable)
-	useShortcut('f', toggleFullscreen, offered)
-	if (!offered) return null
-	return (
-		<button
-			type="button"
-			className={`btn head-btn head-icon${full ? ' btn-active' : ''}`}
-			onClick={toggleFullscreen}
-			aria-pressed={full}
-			aria-label="Fullscreen"
-			title={full ? 'Leave fullscreen (F)' : 'Fullscreen (F)'}
-		>
-			<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-				<path
-					d={
-						full
-							? 'M6 1v5H1M10 1v5h5M6 15v-5H1M10 15v-5h5'
-							: 'M1 6V1h5M15 6V1h-5M1 10v5h5M15 10v5h-5'
-					}
-					fill="none"
-					stroke="currentColor"
-					strokeWidth="1.8"
-				/>
-			</svg>
-		</button>
-	)
-}
-
-/** Everything that is not this turn: Replay, Reference, Settings, New game.
- *  Online: the opponent's last turn instead of Replay, and back to Hails. */
-function HeadMenu() {
-	const open = useConsoleUi((s) => s.menuOpen)
-	const setOpen = useConsoleUi((s) => s.setMenuOpen)
-	const session = useSession()
-	const openReference = useGameStore((s) => s.openReference)
-	const setSettingsOpen = useGameStore((s) => s.setSettingsOpen)
-	const newGame = useGameStore((s) => s.newGame)
-	const showRecap = useGameStore((s) => s.showRecap)
-	const online = useGameStore((s) => s.online !== null)
-	const close = useCallback(() => setOpen(false), [setOpen])
-	useEscape(open, close)
-	// a click anywhere else closes it
-	useEffect(() => {
-		if (!open) return
-		const onDown = (e: PointerEvent) => {
-			const t = e.target as Element | null
-			if (t?.closest('.head-menu') == null) close()
-		}
-		window.addEventListener('pointerdown', onDown)
-		return () => window.removeEventListener('pointerdown', onDown)
-	}, [open, close])
-	const item = (label: string, run: () => void, disabled = false) => (
-		<button
-			type="button"
-			role="menuitem"
-			className="head-menu-item"
-			disabled={disabled}
-			onClick={() => {
-				close()
-				run()
-			}}
-		>
-			{label}
-		</button>
-	)
-	return (
-		<span className="head-menu">
-			<button
-				type="button"
-				className={`btn head-btn${open ? ' btn-active' : ''}`}
-				aria-haspopup="menu"
-				aria-expanded={open}
-				onClick={() => setOpen(!open)}
-			>
-				Menu
-			</button>
-			{open && (
-				<span className="head-menu-list" role="menu" aria-label="Menu">
-					{online
-						? item('Previously on…', showRecap)
-						: item('Replay', openReplay, session === null)}
-					{item('Reference', () => openReference())}
-					{item('Settings', () => setSettingsOpen(true))}
-					{online
-						? item('Back to Hails', () => {
-								newGame()
-								window.location.hash = 'hails'
-							})
-						: item('New game', newGame)}
-				</span>
-			)}
-		</span>
-	)
+/** O, L and F work whether or not the menu that lists them is open. */
+function useHeadShortcuts() {
+	const entries = useProjected()?.log.length ?? 0
+	const [canFullscreen] = useState(fullscreenAvailable)
+	const { ordersOpen, logOpen, setMenuOpen, setOrdersOpen, setLogOpen } =
+		useConsoleUi()
+	// a shortcut that opens a panel puts the menu away first
+	useShortcut('o', () => {
+		setMenuOpen(false)
+		setOrdersOpen(!ordersOpen)
+	})
+	useShortcut('l', () => {
+		setMenuOpen(false)
+		setLogOpen(!logOpen, entries)
+	})
+	useShortcut('f', toggleFullscreen, canFullscreen)
 }

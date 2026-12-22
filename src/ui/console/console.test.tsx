@@ -207,24 +207,69 @@ describe('console across the table', () => {
 		expect(useGameStore.getState().detailIid).toBeNull()
 	})
 
-	it('Undo stays in the head bar; the rest sits in the menu', () => {
-		const host = renderGame()
-		const buttons = () =>
-			[...host.querySelectorAll('button')].map((b) => b.textContent?.trim())
-		expect(buttons()).toContain('Undo')
-		expect(buttons()).not.toContain('Replay')
+	const press = (host: HTMLElement, selector: string, label: string) =>
 		act(() => {
-			;[...host.querySelectorAll('button')]
-				.find((b) => b.textContent?.trim() === 'Menu')!
+			;[...host.querySelectorAll<HTMLElement>(selector)]
+				.find((b) => b.textContent?.trim().startsWith(label))!
 				.click()
 		})
-		expect(buttons()).toEqual(
-			expect.arrayContaining(['Replay', 'Reference', 'Settings', 'New game']),
-		)
+
+	it('the head bar keeps Undo, the step and Menu; the rest sits in the menu', () => {
+		const host = renderGame()
+		act(() => useGameStore.getState().dispatch({ t: 'START' }))
+		const bar = [
+			...host.querySelectorAll('.head-bar .topbar-actions button'),
+		].map((b) => b.textContent?.trim())
+		expect(bar).toHaveLength(3)
+		expect(bar[0]).toBe('Undo')
+		expect(bar[2]).toMatch(/^Menu/)
+		expect(host.querySelector('.menu-drawer')).toBeNull()
+		press(host, 'button', 'Menu')
+		expect(
+			[...host.querySelectorAll('.menu-label')].map((b) => b.textContent),
+		).toEqual([
+			'Orders',
+			'Log',
+			'Rules',
+			'Card list',
+			'Shorthand',
+			'Deck review',
+			'Card text',
+			'Reveal all',
+			'Replay',
+			'Settings',
+			'New game',
+		]) // no fullscreen API in jsdom: no switch for it
 		key('Escape')
-		expect(buttons()).not.toContain('Replay')
-		// no fullscreen API in jsdom: no button for it
-		expect(host.querySelector('[aria-label="Fullscreen"]')).toBeNull()
+		expect(host.querySelector('.menu-drawer')).toBeNull()
+	})
+
+	it('a door closes the menu and opens its panel; a switch leaves it open', () => {
+		const host = renderGame()
+		press(host, 'button', 'Menu')
+		press(host, '.menu-item', 'Card text')
+		expect(useGameStore.getState().showCardDetails).toBe(true)
+		expect(
+			host.querySelector('.menu-item[aria-checked="true"]')!.textContent,
+		).toContain('Card text')
+		press(host, '.menu-item', 'Card text')
+		expect(useGameStore.getState().showCardDetails).toBe(false)
+		press(host, '.menu-item', 'Log')
+		expect(host.querySelector('.menu-drawer')).toBeNull()
+		expect(host.querySelector('.log-drawer')).not.toBeNull()
+	})
+
+	it('O opens the orders, also from inside the menu', () => {
+		const host = renderGame()
+		const orders = () => document.querySelector('.orders-drawer')
+		key('o')
+		expect(orders()).not.toBeNull()
+		key('o')
+		expect(orders()).toBeNull()
+		press(host, 'button', 'Menu')
+		key('o')
+		expect(host.querySelector('.menu-drawer')).toBeNull()
+		expect(orders()).not.toBeNull()
 	})
 
 	it('a long press zooms a card until the finger lifts, and swallows the tap', () => {
@@ -268,9 +313,11 @@ describe('console across the table', () => {
 		document.documentElement.requestFullscreen = request
 		try {
 			const host = renderGame()
-			expect(host.querySelector('[aria-label="Fullscreen"]')).not.toBeNull()
 			key('f')
 			expect(request).toHaveBeenCalledTimes(1)
+			press(host, 'button', 'Menu')
+			press(host, '.menu-item', 'Fullscreen')
+			expect(request).toHaveBeenCalledTimes(2)
 		} finally {
 			Object.defineProperty(document, 'fullscreenEnabled', {
 				configurable: true,

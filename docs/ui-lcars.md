@@ -99,7 +99,7 @@ The split is itself informational: **condensed caps = system chrome, normal-widt
 ## 4. Layout
 
 ```
-┌ cap ┬ HEAD BAR  phase · turn · actions · your pool · ~VP · alerts · AI · Undo · Orders · step · Log · ⛶ · Menu ┐
+┌ cap ┬ HEAD BAR  phase · turn · actions · your pool · ~VP · alerts · AI · Undo · step · Menu ───────────────────┐
 ├─────┴──────────────────────────────────────────────────────────────────────────────────────────────────────────┤
 │ OPPONENT BAND  [hand, face down] [Draw][Discard]  pool · ~VP · tracks · missions · AI ticker · On screen (V)    │
 │                Captain · Fleet · Duty · Locations · Staging — every card they have in play, small             │
@@ -121,11 +121,18 @@ code is `src/ui/console/` (`ConsoleShell` composes it) and `console.css`.
 What the layout follows:
 
 - **One head bar.** Turn, phase, the action tray, your pool and Away Teams, your ~VP (public
-  information only), Undo, Orders, the one primary step, and the doors to everything else: Log,
-  Fullscreen and a Menu (Replay, Reference, Settings, New game). The four bars it replaced (title,
+  information only), and exactly three buttons: Undo, the one primary step and Menu (which counts
+  what the other side did since you last read the log). Don't add a fourth: it goes in the menu.
+  The four bars it replaced (title,
   session nav, counters, status) cost 210px of an 840px screen. The end conditions appear in it only
   when they are close — the Burn at ≤2 Incidents, Resolution once triggered — and the House AI's
   status sits in it as a short segment (the full sentence for screen readers).
+- **The menu is an LCARS side panel** (`console/MenuPanel.tsx`), four groups of blocks: _This turn_
+  (Orders, Log, AI moves), _Look up_ (Rules, Card list, Shorthand, Deck review), _View_ (Card text,
+  Fullscreen, and Reveal all in dev builds) and _Game_ (Replay, Settings, New game; online,
+  Previously on… and Back to Hails). A door closes the menu and opens its panel; a switch flips in
+  place. It is mounted outside the fitted canvas, so its blocks stay finger-sized on a phone. The
+  side panels sit above a waiting choice, so you can look a rule up before answering.
 - **The opponent is across the table.** A band along the top in their seat colour: their hand as
   face-down cards, one back per card (face up only with the spectator's Reveal hands), their Draw and
   Discard, their pool, ~VP, the read-outs of their tracks, missions and Incidents, the House AI's
@@ -150,8 +157,7 @@ What the layout follows:
   full size and covered most of your area.
 - **Three layers open only on request.** The hand (above), the opponent **on screen** (**V**, or a
   click on the band: their full area and crew console at your card size, framed like the main
-  viewscreen) and the **log drawer** (**L** or the Log button; it never opens by itself, and the
-  button counts what the other side did since you last looked). **Esc** closes the topmost one.
+  viewscreen) and the **log drawer** (**L**, or Log in the menu; it never opens by itself). **Esc** closes the topmost one.
 - **Cards fit the screen.** One number, `--card-w`, sizes every card on the table from the
   board's height: the shared row is one card high and your area two, and a card's face keeps the
   printed proportions (1170×1635, 1:1.397 — any other box crops the art's edges), so 4.19 card
@@ -165,7 +171,7 @@ What the layout follows:
   everything, the choice bar included, because reading a card is usually what you are doing while a
   choice is pending. Releasing the key, lifting the finger, leaving the window or hiding the tab
   drop it.
-- **Fullscreen** (**F**, or the button) takes the whole document fullscreen, which wins back the
+- **Fullscreen** (**F**, or the menu) takes the whole document fullscreen, which wins back the
   browser's ~90px on a laptop. It is offered only where it works and helps: not on an iPhone, not
   in the desktop app, not when the app runs from the home screen (which has no browser chrome to
   begin with — the way to play on an iPad).
@@ -290,8 +296,8 @@ min/max with a live count, and Decline when optional. One renderer per `PendingC
 | Control Step         | the secured Location ringed, with the price (opponent's Glory, cleared tokens) stated _before_ the button |
 
 With no choice pending the head bar is the turn control: phase, one obvious primary action, the
-unused-action warning (`todo/14` §5), and **Orders** with the number of legal moves (`ui-spec`
-§2).
+unused-action warning (`todo/14` §5); **Orders** (O, or the menu) carries the number of legal moves
+(`ui-spec` §2).
 
 ## 8. Alert
 

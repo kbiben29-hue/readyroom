@@ -81,11 +81,6 @@
 .head-bar .tray-lg .tray-count strong {
 	font-size: 19px;
 }
-.head-bar .head-icon {
-	padding: 2px 9px;
-	display: inline-flex;
-	align-items: center;
-}
 .head-alerts {
 	display: flex;
 	gap: 6px;
@@ -114,16 +109,17 @@
 	align-items: center;
 	gap: 6px;
 	flex: none;
-	padding: 1px 3px 1px 10px;
+	padding: 4px 12px;
 	border-radius: var(--radius-pill);
 	background: #000c;
 	color: var(--text);
 	font-size: 12px;
 	white-space: nowrap;
 }
-.head-bot .btn {
-	min-height: 24px;
-	padding: 0 10px;
+/* nothing to say: only the empty live region stays */
+.head-bot-idle {
+	padding: 0;
+	background: none;
 }
 .head-badge {
 	display: inline-block;
@@ -138,49 +134,131 @@
 	line-height: 18px;
 	text-align: center;
 }
-.head-menu {
-	position: relative;
+/* ------------------------------------------------------------ menu panel */
+/* LCARS blocks in groups, each group's bar in its own hue. Outside the fitted
+ * canvas, so 48px is 48px on a phone too. */
+.drawer.menu-drawer {
+	width: min(94vw, 440px);
+	outline: none;
 }
-.head-menu-list {
-	position: absolute;
-	top: calc(100% + 8px);
-	right: 0;
-	z-index: 45;
+.menu-body {
+	flex: 1;
+	min-height: 0;
+	overflow: auto;
+	overscroll-behavior: contain;
 	display: flex;
 	flex-direction: column;
-	min-width: 170px;
-	padding: 4px 0;
-	background: var(--panel);
-	border-left: 5px solid var(--periwinkle);
-	border-radius: 4px;
-	box-shadow: 0 14px 36px #000d;
+	gap: 14px;
+	padding: 14px;
 }
-.head-menu-item {
-	padding: 9px 16px;
+.menu-group {
+	--c: var(--orange);
+	padding-left: 12px;
+	border-left: 10px solid var(--c);
+	border-radius: 14px 0 0 14px;
+}
+.menu-lookup {
+	--c: var(--periwinkle);
+}
+.menu-view {
+	--c: var(--lilac);
+}
+.menu-game {
+	--c: var(--sunflower);
+}
+.menu-group h3 {
+	margin: 0 0 6px;
+	color: var(--c);
+	font-family: 'Antonio', sans-serif;
+	font-size: 13px;
+	font-weight: 600;
+	letter-spacing: 0.09em;
+	text-transform: uppercase;
+}
+.menu-items {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 6px;
+}
+.menu-item {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 48px;
+	padding: 4px 14px;
 	border: 0;
-	background: none;
-	color: var(--text);
-	font: inherit;
+	border-radius: 6px 24px 24px 6px;
+	background: var(--c);
+	color: var(--ink);
+	font-family: 'Antonio', sans-serif;
+	font-size: 16px;
+	font-weight: 600;
+	letter-spacing: 0.05em;
 	text-align: left;
+	text-transform: uppercase;
 	cursor: pointer;
 }
-.head-menu-item:hover:not(:disabled),
-.head-menu-item:focus-visible {
-	background: #ffffff14;
+.menu-item:hover:not(:disabled) {
+	filter: brightness(1.12);
 }
-.head-menu-item:disabled {
-	color: var(--dim);
+.menu-item:disabled {
+	opacity: 0.35;
 	cursor: default;
+}
+.menu-label {
+	flex: 1;
+	min-width: 0;
+}
+.menu-count,
+.menu-state {
+	padding: 0 9px;
+	border-radius: 11px;
+	background: var(--ink);
+	color: var(--c);
+	font-size: 13px;
+	line-height: 22px;
+}
+.menu-item[aria-checked='false'] .menu-state {
+	background: none;
+	color: inherit;
+	box-shadow: inset 0 0 0 2px var(--ink);
+}
+.menu-item kbd {
+	border-color: currentColor;
+	background: none;
+	color: inherit;
+}
+/* no keyboard, no key hints */
+@media (hover: none) {
+	.menu-item kbd {
+		display: none;
+	}
+}
+/* a phone on its side: wider and shorter, so it all shows without scrolling */
+@media (max-height: 520px) and (min-width: 600px) {
+	.drawer.menu-drawer {
+		width: min(94vw, 640px);
+	}
+	.menu-body {
+		gap: 8px;
+		padding: 8px 12px;
+	}
+	.menu-group h3 {
+		margin-bottom: 2px;
+	}
+	.menu-items {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+	.menu-item {
+		min-height: 44px;
+		padding: 4px 10px;
+		font-size: 14px;
+	}
 }
 /* An iPad is ~1180px wide: the turn line and the tray's words go first. */
 @container head (max-width: 1180px) {
 	.head-turn,
 	.head-bar .tray-count {
-		display: none;
-	}
-}
-@container head (max-width: 1020px) {
-	.head-bot > .bot-status {
 		display: none;
 	}
 }
@@ -899,8 +977,9 @@ kbd {
 	white-space: normal;
 	line-height: 1.15;
 }
-.console-upright .orders-btn {
-	margin-right: auto;
+/* Menu keeps its corner when there is no step to end */
+.console-upright .menu-btn {
+	margin-left: auto;
 }
 .console-upright kbd {
 	display: none;

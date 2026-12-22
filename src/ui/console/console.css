@@ -303,25 +303,48 @@
 .cardstack-deck .stack-back {
 	width: 38px;
 	height: 53px;
+	position: relative;
 	font-family: 'Antonio', sans-serif;
 	font-size: 16px;
 	font-weight: 600;
-	color: var(--text);
+	color: var(--periwinkle);
 	box-shadow:
 		2px 2px 0 -1px #0f1424,
 		2px 2px 0 0 #26304a,
 		4px 4px 0 -1px #0f1424,
 		4px 4px 0 0 #26304a;
 }
+.cardstack-deck .stack-glyph {
+	opacity: 0.6;
+}
+/* the count: a badge on the deck's corner */
+.cardstack-deck .stack-n {
+	position: absolute;
+	top: -5px;
+	right: -7px;
+	min-width: 18px;
+	padding: 0 4px;
+	box-sizing: border-box;
+	border-radius: var(--radius-pill);
+	background: var(--periwinkle);
+	color: var(--ink);
+	font-size: 12px;
+	line-height: 17px;
+	text-align: center;
+	font-variant-numeric: tabular-nums;
+}
+/* an empty pile: the faint outline of its place */
 .cardstack-deck.cardstack-empty .stack-back {
 	background: none;
-	border-style: dashed;
+	border-color: color-mix(in srgb, var(--hair) 65%, transparent);
 	box-shadow: none;
-	color: var(--dim);
 }
 .cardstack-deck.cardstack-warn .stack-back {
 	box-shadow: 0 0 0 2px var(--mars);
 	color: var(--mars);
+}
+.cardstack-deck.cardstack-warn .stack-n {
+	background: var(--mars);
 }
 .cardstack-deck .stack-count {
 	font-family: 'Antonio', sans-serif;
@@ -402,8 +425,16 @@
 		2px -2px 0 -1px #0f1424,
 		2px -2px 0 0 #26304a;
 }
-.market-head .cardstack-deck .stack-count {
+.market-head .cardstack-deck .stack-count,
+.market-head .cardstack-deck .stack-glyph {
 	display: none;
+}
+/* too small for a badge: the count fills the back */
+.market-head .cardstack-deck .stack-n {
+	position: static;
+	padding: 0;
+	background: none;
+	color: var(--text);
 }
 .nz-row {
 	display: grid;
@@ -436,10 +467,6 @@
 	flex-direction: column;
 	align-items: center;
 	gap: 2px;
-}
-.stardate-pile .stardate-name {
-	font-size: 14px;
-	line-height: 1.1;
 }
 .stardate-glory {
 	display: inline-flex;
@@ -505,6 +532,11 @@
 }
 .area-slot-label {
 	margin-bottom: 2px;
+}
+/* an empty zone's name is in its outline; the line above keeps its height so
+ * the row stays level */
+.area-empty > .area-slot-label {
+	visibility: hidden;
 }
 
 /* --------------------------------------------------------- opponent band */
@@ -652,6 +684,8 @@
 }
 /* the zone's name runs up beside its cards, like the shared row's tabs */
 .band-zone-label {
+	/* from the top edge down: a short band must not cut the word's start */
+	align-self: flex-start;
 	writing-mode: vertical-rl;
 	transform: rotate(180deg);
 	color: var(--dim);
@@ -1086,16 +1120,18 @@ kbd {
 }
 /* an empty zone is a slim place with its name up the side, so your whole
  * area takes one line until it fills */
-.console-upright .area-zone:has(> .slot-group > .empty-slot) {
+.console-upright .area-empty {
 	position: relative;
 	padding-top: 18px;
 }
-.console-upright .area-zone:has(> .slot-group > .empty-slot) .area-slot-label {
+.console-upright .area-empty > .area-slot-label {
 	position: absolute;
 	inset: 18px 0 0;
 	display: grid;
 	place-content: center;
 	margin: 0;
+	visibility: visible;
+	color: color-mix(in srgb, var(--dim) 80%, transparent);
 	writing-mode: vertical-rl;
 	transform: rotate(180deg);
 }

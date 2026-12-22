@@ -71,6 +71,31 @@ describe('console across the table', () => {
 		localStorage.clear()
 	})
 
+	it('the table carries no debug text: named outlines, badges, the Stardate number', () => {
+		const host = renderGame()
+		const real = useGameStore.getState().state!
+		// an empty zone is an outline with the zone's name in it
+		const staging = host.querySelector('.own-row .zone-staging')!
+		expect(staging.classList.contains('area-empty')).toBe(true)
+		expect(staging.querySelector('.empty-slot')!.textContent).toBe(
+			'Staging Area',
+		)
+		expect(host.querySelector('.own-row .zone-captain.area-empty')).toBeNull()
+		// counts are badges on the piles; an empty pile is only its place
+		const pile = (label: string) =>
+			host.querySelector(`.hand-dock [aria-label^="${label} ("]`)!
+		const draw = real.zones[zoneKey({ k: 'DRAW', seat: 0 })]!.length
+		expect(pile('Draw').querySelector('.stack-n')!.textContent).toBe(
+			String(draw),
+		)
+		expect(pile('Discard').childElementCount).toBe(0)
+		// the Stardate by its number, never a card id
+		expect(host.querySelector('.stardate-pile')!.textContent).toContain(
+			'Stardate 1',
+		)
+		expect(host.textContent).not.toMatch(/sd-\d\d|\bempty\b/i)
+	})
+
 	it('the opponent band holds their hand face down, their decks and their pool', () => {
 		const host = renderGame()
 		const band = host.querySelector('.opp-band')!
@@ -101,7 +126,7 @@ describe('console across the table', () => {
 	it('the shared piles are decks in the centre, the Stardate counter once', () => {
 		const host = renderGame()
 		const piles = host.querySelector('.centre-piles')!
-		expect(piles.querySelector('[aria-label^="Stardates ("]')).not.toBeNull()
+		expect(piles.querySelector('[aria-label^="Stardate 1 ("]')).not.toBeNull()
 		expect(piles.querySelector('[aria-label^="Incidents ("]')).not.toBeNull()
 		expect(piles.querySelector('[aria-label^="Junk ("]')).not.toBeNull()
 		expect(host.querySelectorAll('[data-anchor="stardate"]')).toHaveLength(1)

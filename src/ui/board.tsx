@@ -24,7 +24,7 @@ import {
 	useLegal,
 	useRealState,
 } from './store'
-import { CardSprite, CardStack, browsePile } from './cards'
+import { CardSprite, CardStack, DeckBack, browsePile } from './cards'
 import { ShipPosition } from './standees'
 import { LocationCard } from './location'
 import { BeamedChips } from './beamed'
@@ -33,6 +33,7 @@ import { Icon, suitIconId } from './icons'
 import { DeltaCounter } from './delta'
 import { HIDDEN_DEF } from './projection'
 import { deckLabel, missionTitle } from '../data/cardNames'
+import { stardateSequence } from '../data/stardate'
 import { describePredicate } from '../engine/describe'
 
 // ---------------------------------------------------------------------------
@@ -67,19 +68,18 @@ export function CentrePiles() {
 	if (state === null) return null
 	const top = state.stardates.pile[0]
 	const topDef = top !== undefined ? projected?.cards[top]?.def : undefined
+	// the printed sequence number of the face-up card
+	const sequence = topDef === undefined ? 0 : stardateSequence(topDef)
 	return (
 		<section className="panel centre-piles" aria-label="Shared piles">
 			<h3>Piles</h3>
 			<div className="centre-stacks">
 				<div className="stardate-pile" aria-label="Stardate track">
 					<CardStack
-						label="Stardates"
+						label={sequence > 0 ? `Stardate ${sequence}` : 'Stardates'}
 						count={state.stardates.pile.length}
 						deck
 					/>
-					<span className="stardate-name">
-						{top === undefined ? '—' : topDef === HIDDEN_DEF ? '??' : topDef}
-					</span>
 					<DeltaCounter
 						pool="stardate"
 						label="Stardate Glory"
@@ -165,7 +165,7 @@ function MarketSuitCol({ suit }: { suit: MarketSuit }) {
 						/>
 					))
 				) : (
-					<div className="empty-slot muted">empty</div>
+					<div className="empty-slot">{suit}</div>
 				)}
 			</div>
 		</div>
@@ -212,7 +212,7 @@ export function MarketSlot({
 							aria-pressed={deckPick.selected}
 							aria-label={`Top card of the ${suit} deck (${deck.length})`}
 						>
-							<span className="stack-n">{deck.length}</span>
+							<DeckBack count={deck.length} />
 						</button>
 						<div className="stack-count">top card, face down</div>
 					</div>
@@ -259,7 +259,7 @@ function LocationSlot({ slot }: { slot: 0 | 1 | 2 }) {
 			}
 		>
 			{loc === undefined ? (
-				<div className="empty-slot muted">no Location</div>
+				<div className="empty-slot">Location</div>
 			) : (
 				<LocationCard
 					iid={loc}
@@ -292,12 +292,12 @@ function ZoneRow({
 	const iids = useZones({ k, seat })
 	return (
 		<div
-			className={`area-zone zone-${k.toLowerCase().replace('_', '-')}${full === true ? ' area-full' : ''}`}
+			className={`area-zone zone-${k.toLowerCase().replace('_', '-')}${full === true ? ' area-full' : ''}${iids.length === 0 ? ' area-empty' : ''}`}
 		>
 			<div className="area-slot-label">{title}</div>
 			<div className="slot-group">
 				{iids.length === 0 ? (
-					<span className="empty-slot muted">empty</span>
+					<span className="empty-slot">{title}</span>
 				) : (
 					iids.map((iid) => {
 						const onClick = () => useGameStore.getState().cardClicked(iid)
@@ -550,7 +550,7 @@ export function CrewBoard({ seat }: { seat: Seat }) {
 									Complete
 								</button>
 							)}
-							<span className="mission-text" title={m.cardId}>
+							<span className="mission-text">
 								{missionTitle(m)} — {describePredicate(m.goal)}
 							</span>
 						</div>
@@ -757,10 +757,6 @@ export function Hand({ seat }: { seat: Seat }) {
 					)
 				})}
 			</div>
-			{!mine && (
-				<p className="muted small">Opponent's hand — face down in hot-seat.</p>
-			)}
-			{mine && iids.length === 0 && <p className="muted small">Empty hand.</p>}
 		</section>
 	)
 }

@@ -99,9 +99,11 @@ describe('deployed-card activation (ui wiring)', () => {
 		) as HTMLButtonElement | null
 		expect(actBtn).not.toBeNull()
 		expect(host.textContent).toContain('Activate')
-		// Debug line: the def and instance ids are shown in the pane.
-		expect(host.textContent).toContain('1PIC02-24')
+		// The def and instance ids are for debugging: only with Card text on.
+		expect(host.textContent).not.toContain(`iid: ${ent}`)
+		act(() => useGameStore.getState().setShowCardDetails(true))
 		expect(host.textContent).toContain(`iid: ${ent}`)
+		act(() => useGameStore.getState().setShowCardDetails(false))
 
 		act(() => {
 			actBtn!.click()

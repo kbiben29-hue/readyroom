@@ -921,6 +921,20 @@ export function CardSprite({
 // CardStack — a deck / pile (count + optional browse)
 // ---------------------------------------------------------------------------
 
+/** What a deck's back shows: the emblem, and the count as a badge on its
+ *  corner. An empty pile is only its outline. */
+export function DeckBack({ count }: { count: number }) {
+	if (count === 0) return null
+	return (
+		<>
+			<span className="stack-glyph" aria-hidden="true">
+				✦
+			</span>
+			<span className="stack-n">{count}</span>
+		</>
+	)
+}
+
 export interface CardStackProps {
 	label: string
 	count: number
@@ -928,8 +942,8 @@ export interface CardStackProps {
 	browse?: readonly CardInstanceId[] | null | undefined
 	warn?: boolean | undefined
 	extra?: ReactNode | undefined
-	/** Drawn as a deck on the table: a small stacked back with the count on
-	 *  it and the label under it (the console's piles, docs/ui-lcars.md §4). */
+	/** Drawn as a deck on the table: a small stacked back with the count as a
+	 *  badge and the label under it (the console's piles, docs/ui-lcars.md §4). */
 	deck?: boolean | undefined
 }
 
@@ -961,7 +975,7 @@ export function CardStack({
 				aria-label={`${label} (${count})`}
 			>
 				{deck === true ? (
-					<span className="stack-n">{count}</span>
+					<DeckBack count={count} />
 				) : (
 					<span className="stack-glyph">✦</span>
 				)}
@@ -1350,13 +1364,15 @@ export function CardDetailHost() {
 										collapsible
 									/>
 								)}
-								<p
-									className="detail-line detail-ids"
-									title="Card ids for debugging"
-								>
-									<strong>def:</strong> {def.id} · <strong>cardId:</strong>{' '}
-									{def.cardId ?? '—'} · <strong>iid:</strong> {detailIid}
-								</p>
+								{glyphs && (
+									<p
+										className="detail-line detail-ids"
+										title="Card ids for debugging"
+									>
+										<strong>def:</strong> {def.id} · <strong>cardId:</strong>{' '}
+										{def.cardId ?? '—'} · <strong>iid:</strong> {detailIid}
+									</p>
+								)}
 							</>
 						)}
 					</div>

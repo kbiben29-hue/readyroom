@@ -140,9 +140,14 @@ What the layout follows:
   (or long-press) to read one. It replaced a side column of counts — "hand 5, fleet 2" told you
   nothing about what they could do.
 - **The decks are on the table.** Every deck and pile is drawn as a small stack of backs with its
-  count on top: each Market suit's deck beside its banner, the Stardate pile, Incident deck and
+  count as a badge on the corner (`DeckBack`); an empty pile is only its faint outline. Each Market
+  suit's deck sits beside its banner (too small for a badge, so the number fills it), the Stardate pile, Incident deck and
   Junk in the centre column of the shared row, your Draw and Discard at the left end of the hand
   dock, theirs in the band. Public piles (Discards, Junk) open on a click.
+- **No debug text on the table.** An empty zone is a faint solid outline with its name inside
+  (`.area-empty`), never a dashed box saying "empty". The Stardate pile reads by its card's printed
+  number ("Stardate 1"). Card ids and engine words (choice kinds, `sd-01`) never show; a card's ids
+  are the last line of its detail, and only with Details (Card text) on.
 - **Shared cards in one row.** Market ×4, Neutral Zone ×3 and the centre piles, one card high.
   Each panel's name runs up its left edge as a tab, so the row spends its height on cards.
 - **Your area in two lines.** The printed board has three rows; a laptop has height for two, so

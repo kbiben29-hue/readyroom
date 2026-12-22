@@ -454,11 +454,6 @@ h3,
 }
 
 /* -------------------------------------------------------------- stardate */
-.stardate-name {
-	font-family: 'Antonio', sans-serif;
-	font-size: 18px;
-	letter-spacing: 0.05em;
-}
 .stardate-glory {
 	display: inline-flex;
 	gap: 3px;
@@ -493,13 +488,16 @@ h3,
 	justify-content: center;
 	width: 100%;
 	min-height: 64px;
-	border: 1px dashed var(--hair);
+	padding: 0 8px;
+	/* a faint place with its name in it, not a box that asks to be read */
+	border: 1px solid color-mix(in srgb, var(--hair) 65%, transparent);
 	border-radius: 4px;
-	color: var(--dim);
+	color: color-mix(in srgb, var(--dim) 80%, transparent);
 	font-family: 'Antonio', sans-serif;
+	text-align: center;
 	text-transform: uppercase;
 	letter-spacing: 0.08em;
-	font-size: 12px;
+	font-size: 11px;
 }
 
 /* ---------------------------------------------------------- neutral zone */

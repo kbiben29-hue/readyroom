@@ -33,6 +33,12 @@ const KIND_LABEL: Record<LogKind, string> = {
 	FAILED: 'failed',
 }
 
+/** What the two kinds that need a word mean, on their chip. */
+const KIND_HINT: Partial<Record<LogKind, string>> = {
+	SKIPPED: 'Nothing happened here: the entry says why',
+	FAILED: 'This could not happen, often because its cost could not be paid',
+}
+
 function seatOf(e: LogEntry): number | null {
 	return e.seat ?? null
 }
@@ -84,7 +90,9 @@ export function LogPanel() {
 				</div>
 			</div>
 			<div className="log-list" ref={listRef}>
-				{shown.length === 0 && <p className="muted small">No entries.</p>}
+				{shown.length === 0 && (
+					<p className="muted small">Nothing has happened yet.</p>
+				)}
 				{shown.map(({ e, i }) => (
 					<LogRow
 						key={i}
@@ -94,10 +102,6 @@ export function LogPanel() {
 					/>
 				))}
 			</div>
-			<p className="muted small">
-				SKIPPED / failed entries explain why nothing happened — the cost
-				isn&apos;t always payable.
-			</p>
 		</section>
 	)
 }
@@ -142,7 +146,10 @@ function LogRow({
 			>
 				{ownerSeat !== null ? `P${ownerSeat + 1}` : ''}
 			</span>
-			<span className={`log-kind log-kind-${entry.kind.toLowerCase()}`}>
+			<span
+				className={`log-kind log-kind-${entry.kind.toLowerCase()}`}
+				title={KIND_HINT[entry.kind]}
+			>
 				{KIND_LABEL[entry.kind]}
 			</span>
 			<span className="log-message">

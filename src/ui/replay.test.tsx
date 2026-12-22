@@ -61,7 +61,7 @@ describe('replay viewer', () => {
 
 		const text = host.textContent ?? ''
 		expect(text).toContain('Replay —')
-		expect(text).toContain('Intent log')
+		expect(text).toContain('Moves')
 		expect(text).toContain('Start the game') // the one committed intent (START)
 		expect(text).toContain('Turn 1') // latest-state header
 		expect(text).toContain('Export .json')
@@ -80,7 +80,7 @@ describe('replay viewer', () => {
 		expect(startBtn).toBeDefined()
 		act(() => startBtn!.click())
 		// Cursor 0 = the pre-START SETUP session — no intents applied yet.
-		expect(host.textContent ?? '').toContain('0 / 1 intent applied')
+		expect(host.textContent ?? '').toContain('Move 0 of 1')
 
 		const latestBtn = [...host.querySelectorAll('button')].find((b) =>
 			b.textContent?.includes('⏭'),

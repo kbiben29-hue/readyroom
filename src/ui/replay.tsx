@@ -137,7 +137,7 @@ function ReplayViewer({ onClose }: { onClose: () => void }) {
 
 			<div className="replay-body">
 				<div className="replay-intents">
-					<strong>Intent log</strong>
+					<strong>Moves</strong>
 					<ol className="replay-log">
 						{log.map((it, i) => (
 							<li
@@ -155,9 +155,7 @@ function ReplayViewer({ onClose }: { onClose: () => void }) {
 							</li>
 						))}
 						{log.length === 0 && (
-							<li className="muted">
-								No intents yet — the session is still in SETUP.
-							</li>
+							<li className="muted">No moves yet: the game has not started.</li>
 						)}
 					</ol>
 				</div>
@@ -175,8 +173,7 @@ function ReplayViewer({ onClose }: { onClose: () => void }) {
 
 			<div className="modal-foot replay-foot">
 				<span className="muted small">
-					Replay is recomputed from the intent log ({log.length} intent
-					{log.length === 1 ? '' : 's'}) — deterministic.
+					{log.length} move{log.length === 1 ? '' : 's'} in this game
 				</span>
 				<div className="error-actions">
 					<button
@@ -220,9 +217,7 @@ function ReplayViewer({ onClose }: { onClose: () => void }) {
 }
 
 function describeStep(cursor: number, total: number): string {
-	return cursor === total
-		? 'Latest state'
-		: `${cursor} / ${total} intent${total === 1 ? '' : 's'} applied`
+	return cursor === total ? 'Latest state' : `Move ${cursor} of ${total}`
 }
 
 /** Human label for one log intent (used by the replay step list). */
@@ -250,7 +245,7 @@ export function describeIntent(
 		case 'COMPLETE_MISSION':
 			return `Complete mission ${intent.index + 1}`
 		case 'RESOLVE_CHOICE':
-			return `Resolve ${intent.choiceId}`
+			return 'Make a choice'
 	}
 }
 
@@ -264,12 +259,10 @@ function ReplaySummary({
 	return (
 		<section className="panel replay-state" aria-label="Replayed state">
 			<p className="replay-headline">
-				<strong>Turn {state.turnNumber}</strong> · {phaseLabel(state.phase)} ·
-				awaiting {seatLabel(state.activeSeat)}
+				<strong>Turn {state.turnNumber}</strong> · {phaseLabel(state.phase)} ·{' '}
+				{seatLabel(state.activeSeat)} to move
 				{state.pendingChoice !== null ? (
-					<span className="chip pending-chip">
-						choice pending ({state.pendingChoice.k})
-					</span>
+					<span className="chip pending-chip">a choice is waiting</span>
 				) : null}
 				{state.result !== null ? (
 					<span className="chip pending-chip">result: {state.result.kind}</span>
@@ -297,8 +290,9 @@ function ReplaySeat({ seat, view }: { seat: Seat; view: ProjectedState }) {
 				{seatLabel(seat)} {seat === viewer ? '(you) ' : ''}
 			</strong>
 			<span className="muted small">
-				hand {handCount} · actions {pl.actions.available}/
-				{pl.actions.available + pl.actions.spent}
+				{handCount} card{handCount === 1 ? '' : 's'} in hand ·{' '}
+				{pl.actions.available} action{pl.actions.available === 1 ? '' : 's'}{' '}
+				left
 			</span>
 			<span className="area-resources">
 				{(['DIL', 'LAT', 'GLO'] as const).map((r) => (
@@ -312,8 +306,8 @@ function ReplaySeat({ seat, view }: { seat: Seat; view: ProjectedState }) {
 				))}
 			</span>
 			<span className="muted small">
-				tracks {pl.specialties.RESEARCH}/{pl.specialties.INFLUENCE}/
-				{pl.specialties.MILITARY}
+				Research {pl.specialties.RESEARCH} · Influence{' '}
+				{pl.specialties.INFLUENCE} · Military {pl.specialties.MILITARY}
 			</span>
 		</div>
 	)

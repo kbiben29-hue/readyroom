@@ -946,6 +946,10 @@ h3,
 	border: 1px solid var(--hair);
 	border-radius: 5px;
 	overflow: hidden;
+	/* it lies on the table: a tight contact shadow and a soft one */
+	box-shadow:
+		0 1px 2px #000c,
+		0 4px 10px #0009;
 	transition:
 		transform 0.12s ease,
 		box-shadow 0.12s ease;
@@ -998,9 +1002,29 @@ h3,
 .card-zoom .card-inner {
 	min-height: 504px;
 }
-.card-clickable:hover {
-	transform: translateY(-3px);
-	box-shadow: 0 6px 18px #000a;
+/* A card you can play lifts under the pointer, or under the finger while it
+ * is down (a tap leaves :hover stuck on a touch screen, so it is not used). */
+@media (hover: hover) {
+	.card-clickable:hover {
+		transform: translateY(-4px);
+		box-shadow:
+			0 2px 4px #000a,
+			0 12px 22px #000c;
+	}
+}
+@media (hover: none) {
+	.card-clickable:active {
+		transform: translateY(-4px);
+		box-shadow:
+			0 2px 4px #000a,
+			0 12px 22px #000c;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.card-clickable:hover,
+	.card-clickable:active {
+		transform: none;
+	}
 }
 
 /* Illegal: dim + hatch + a reason on hover. Opacity alone reads as "loading". */

@@ -2,7 +2,8 @@
  *
  * The rule this file encodes: **the frame carries state, the table never
  * moves.** Everything coloured is chrome — rail, elbows, bars, panel headers.
- * Cards sit on the black ground and never shift for a cosmetic reason.
+ * Cards lie on a dark ground with space behind it (console/space.css) and
+ * never shift for a cosmetic reason.
  * Rationale and the full component map: docs/ui-lcars.md.
  *
  * This file holds ONLY tokens and the bar geometry. Component dress lives in

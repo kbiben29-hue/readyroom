@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
+import { Space } from './Space'
 
 /** The narrowest canvas the console is laid out for. */
 export const MIN_CANVAS_W = 1080
@@ -45,6 +46,7 @@ export function ConsoleFit({ children }: { children: ReactNode }) {
 	}, [])
 	return (
 		<div ref={host} className="console-fit-host">
+			<Space />
 			<div
 				className={`console-fit-canvas${fit ? ' console-fitted' : ''}${fit?.upright === true ? ' console-upright' : ''}`}
 				style={

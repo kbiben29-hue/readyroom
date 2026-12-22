@@ -1,0 +1,124 @@
+/* Space behind the console (Space.tsx, docs/ui-lcars.md §1). Only transform
+ * and opacity animate; prefers-reduced-motion leaves a still sky. */
+
+.console-fit-host {
+	position: relative;
+}
+/* Positioned after .space in the DOM, so it paints over it. No z-index: that
+ * would trap the console's fixed layers under the menu and the card detail. */
+.console-fit-canvas {
+	position: relative;
+}
+.space {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	pointer-events: none;
+	contain: strict;
+}
+.space-nebula {
+	position: absolute;
+	inset: 0;
+	/* the theme's own hues, far too dim to be read as a signal */
+	background:
+		radial-gradient(
+			60% 70% at 78% 22%,
+			color-mix(in srgb, var(--periwinkle) 46%, transparent),
+			transparent 70%
+		),
+		radial-gradient(
+			50% 60% at 12% 78%,
+			color-mix(in srgb, var(--lilac) 34%, transparent),
+			transparent 72%
+		),
+		radial-gradient(
+			38% 34% at 48% 52%,
+			color-mix(in srgb, var(--periwinkle) 26%, transparent),
+			transparent 75%
+		);
+}
+.space-stars {
+	position: absolute;
+	inset: 0 calc(-1 * var(--tile)) 0 0;
+	background-size: var(--tile) var(--tile);
+	animation: space-drift var(--drift) linear infinite;
+	will-change: transform;
+}
+@keyframes space-drift {
+	to {
+		transform: translate3d(calc(-1 * var(--tile)), 0, 0);
+	}
+}
+/* Its course runs low, over your own area, where the table is most open.
+ * A ship crosses for about 25 seconds of every two minutes. */
+.space-ship {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 100%;
+	height: 100%;
+	opacity: 0;
+	animation: space-ship 120s linear 20s infinite;
+}
+.space-ship svg {
+	position: absolute;
+	left: 0;
+	top: 0;
+	filter: drop-shadow(-3px 0 3px #8fd0ffaa);
+}
+@keyframes space-ship {
+	0% {
+		opacity: 0;
+		transform: translate3d(-8%, 74%, 0);
+	}
+	2% {
+		opacity: 0.85;
+	}
+	19% {
+		opacity: 0.85;
+	}
+	21%,
+	100% {
+		opacity: 0;
+		transform: translate3d(104%, 56%, 0);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.space-stars,
+	.space-ship {
+		animation: none;
+		will-change: auto;
+	}
+}
+
+/* ------------------------------------------------ the console over it */
+.frame.console {
+	background: none;
+}
+/* Smoked glass: the sky shows between the cards, the text keeps its ground. */
+.board .table .panel,
+.board .hand-dock {
+	background: color-mix(in srgb, var(--panel) 46%, transparent);
+}
+/* the read-outs are small text: a darker pane */
+.board .own-row .crew-board {
+	background: color-mix(in srgb, var(--panel) 76%, transparent);
+}
+/* an empty place needs a lighter outline than it did on black */
+.board .empty-slot,
+.board .cardstack-deck.cardstack-empty .stack-back {
+	border-color: color-mix(in srgb, var(--dim) 42%, transparent);
+}
+/* The Neutral Zone is what the bridge is looking at: its viewscreen. */
+.board .shared-row .neutral-zone {
+	background:
+		radial-gradient(
+			90% 100% at 50% 50%,
+			color-mix(in srgb, var(--periwinkle) 20%, transparent),
+			transparent 100%
+		),
+		color-mix(in srgb, var(--panel) 30%, transparent);
+	box-shadow:
+		inset 0 0 0 1px color-mix(in srgb, var(--periwinkle) 38%, transparent),
+		inset 0 0 26px color-mix(in srgb, var(--periwinkle) 26%, transparent);
+}

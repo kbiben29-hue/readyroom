@@ -21,8 +21,8 @@ theme would:
 
 - Everything coloured is **chrome**: the rail, the elbows, the top/bottom bars, section headers,
   the choice dialog's stripe. Chrome may recolour, pulse, or switch label at any time.
-- Everything playable sits on the **black ground** and never moves for a cosmetic reason. A card
-  moves only when the rules move it. This is what makes a 5–7/10 complexity board readable after
+- Everything playable lies on a **dark ground with space behind it** and never moves for a cosmetic
+  reason. A card moves only when the rules move it (it lifts 4px under the pointer or finger). This is what makes a 5–7/10 complexity board readable after
   looking away mid-turn.
 
 Two consequences worth stating, because they're the ones that get eroded later:
@@ -40,6 +40,18 @@ floats its `+n` / `−n` (`src/ui/flow.ts`, `flight.tsx`, `delta.tsx`). Cards st
 Undo, passing the device and loading a save never animate; `prefers-reduced-motion` keeps
 the delta badges and drops the flights.
 
+**The ground has depth.** The console is a bridge station: past the panels is a nebula, three depths
+of slowly drifting stars and, for ~25 seconds of every two minutes, a distant ship
+(`console/Space.tsx`, `space.css`). The panels are smoked glass over it, the crew console darker
+because its text is small; the Neutral Zone glows like the main viewscreen; cards cast a shadow.
+Rules it keeps:
+
+- It never reports anything. The sky does not react to the game; alerts stay on the frame (§8).
+- It stays dim, in the theme's own Neutral Zone and Stardate hues, so text over it stays readable.
+- Only `transform` and `opacity` animate, on layers painted once. No canvas loop, no
+  `backdrop-filter`: an iPad must stay cool. `prefers-reduced-motion` leaves a still sky, no ship.
+- `.console-fit-canvas` has no `z-index`: one would trap the choice window and zoom under the menu.
+
 ## 2. Colour — one hue per system, not per mood
 
 | Token                    | Hue          | Owns                                                          |
@@ -52,7 +64,7 @@ the delta badges and drops the flights.
 | `--salmon` `#cc6666`     | salmon       | **opponent**, seat 1                                          |
 | `--mars` `#ff4141`       | red          | alert only: the Burn, ATTACK, illegal, what the AI did to you |
 
-The ground is `#05050a` — near-black pulled slightly blue, so the chrome's warm hues read as lit
+Under the stars the ground is `#05050a` — near-black pulled slightly blue, so the chrome's warm hues read as lit
 rather than pasted on. Neutrals are `#0e0e16` / `#171722` / `#2a2a3a`.
 
 The seat colours are the load-bearing pair: once _ice = you, salmon = Shran_ holds everywhere —

@@ -23,7 +23,7 @@ Goal: Ready Room looks, sounds and feels as finished as Kris's **LotR LCG** (kbi
 | ------------ | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
 | Screen       | One stage scaled into the safe area; Arkham has its own upright mode             | Fitted PC console everywhere; an upright phone stacks the same table              |
 | First screen | Title screen with art and mood, box → scenario → mode, decks                     | Goes straight to a toolbar of buttons and a setup form                            |
-| Table        | Felt / scene behind the cards, things drifting in the background                 | Flat black panels; empty zones are named outlines, counts are badges on the piles |
+| Table        | Felt / scene behind the cards, things drifting in the background                 | Drifting stars behind smoked-glass panels, card shadows; zones are named outlines |
 | Cards        | Fly between deck, hand, table and discard; fanned hand; hold any card to read it | Cards never move (a design rule); hold + hover zoom only on desktop               |
 | Choices      | The cards themselves, in a tray that tucks away                                  | Mostly cards, some lists and text buttons                                         |
 | Sound        | Ambience beds per scene, a tap on every press, sounds for every kind of event    | 15 event sounds and a menu theme; silence the rest of the time                    |
@@ -49,7 +49,7 @@ Goal: Ready Room looks, sounds and feels as finished as Kris's **LotR LCG** (kbi
 
 ## Part 2: The table
 
-- [ ] **5. A bridge behind the cards.** A slow starfield / nebula layer behind the play area (stars drifting, an
+- [x] **5. A bridge behind the cards.** _(done 2026-12-22)_ A slow starfield / nebula layer behind the play area (stars drifting, an
       occasional distant ship), a soft viewscreen glow on the Neutral Zone, card shadows and a lift on hover / touch.
       The LCARS frame stays; only the black ground gets depth. Off under reduced motion. Update the thesis in
       `docs/ui-lcars.md` §1.

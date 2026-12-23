@@ -228,6 +228,8 @@ so `.console-fitted` redefines those variables divided by `--fit`; do the same f
 viewport-sized rule used inside the canvas.
 In the iPhone home-screen app, iOS also blurs a strip below the status bar: `--blur-t` (24px there, 0
 everywhere else) is part of `--sa-t`, so use `--sa-t` and never the bare `env(safe-area-inset-top)`.
+iOS 26 also reports that app one status bar short, so `lcars.css` sizes `html` with `100vh` there; size
+screens with `height: 100%` under it.
 
 ### 4.1 The crew console
 

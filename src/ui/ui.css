@@ -222,7 +222,7 @@ h3,
 	/* viewport-fit=cover draws under the notch and status bar; keep the
 	 * console's screens out of them. Fixed layers pad themselves with --sa-*
 	 * (lcars.css) */
-	padding: var(--sa-t) env(safe-area-inset-right) env(safe-area-inset-bottom)
+	padding: var(--sa-t) env(safe-area-inset-right) var(--home-b)
 		env(safe-area-inset-left);
 }
 .frame {

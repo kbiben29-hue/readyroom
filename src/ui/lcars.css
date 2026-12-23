@@ -18,6 +18,9 @@
 	 * itself with these (console.css rescales them inside the fitted canvas) */
 	--blur-t: 0px; /* iPhone home-screen app only, below */
 	--sa-t: calc(env(safe-area-inset-top, 0px) + var(--blur-t));
+	/* the gap under the table: an upright iPhone app needs only enough to clear
+	 * the home bar */
+	--home-b: env(safe-area-inset-bottom, 0px);
 	--sa-r: env(safe-area-inset-right, 0px);
 	--sa-b: env(safe-area-inset-bottom, 0px);
 	--sa-l: env(safe-area-inset-left, 0px);
@@ -94,9 +97,20 @@
  * 24px past the safe area, and a page cannot turn that off: start below it.
  * (-webkit-touch-callout exists only on iOS.) */
 @supports (-webkit-touch-callout: none) {
-	@media (display-mode: standalone) and (orientation: portrait) and (max-width: 599px) {
+	@media (orientation: portrait) and (max-width: 599px) and (display-mode: standalone),
+		(orientation: portrait) and (max-width: 599px) and (display-mode: fullscreen) {
 		:root {
 			--blur-t: 24px;
+			--home-b: min(env(safe-area-inset-bottom, 0px), 24px);
+		}
+	}
+	/* iOS 26 opens an upright home-screen app one status bar short (WebKit bug
+	 * 301108): 100% and 100dvh stop above the bottom of the screen. 100vh is the
+	 * whole screen, and a page that tall gets the whole viewport back. */
+	@media (orientation: portrait) and (display-mode: standalone),
+		(orientation: portrait) and (display-mode: fullscreen) {
+		html:root {
+			height: 100vh;
 		}
 	}
 }

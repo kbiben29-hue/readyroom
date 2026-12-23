@@ -16,7 +16,8 @@
 :root {
 	/* what the notch, status bar and home bar cover; every fixed layer pads
 	 * itself with these (console.css rescales them inside the fitted canvas) */
-	--sa-t: env(safe-area-inset-top, 0px);
+	--blur-t: 0px; /* iPhone home-screen app only, below */
+	--sa-t: calc(env(safe-area-inset-top, 0px) + var(--blur-t));
 	--sa-r: env(safe-area-inset-right, 0px);
 	--sa-b: env(safe-area-inset-bottom, 0px);
 	--sa-l: env(safe-area-inset-left, 0px);
@@ -87,6 +88,17 @@
 	--radius-pill: 18px;
 
 	color-scheme: dark;
+}
+
+/* iOS blurs whatever the home-screen app draws just under the status bar, some
+ * 24px past the safe area, and a page cannot turn that off: start below it.
+ * (-webkit-touch-callout exists only on iOS.) */
+@supports (-webkit-touch-callout: none) {
+	@media (display-mode: standalone) and (orientation: portrait) and (max-width: 599px) {
+		:root {
+			--blur-t: 24px;
+		}
+	}
 }
 
 /* Themes (src/ui/theme.ts). The token NAMES are roles from the TNG palette

@@ -226,6 +226,8 @@ the height three rows allow, up to four across. Don't add upright-only component
 `--sa-t/r/b/l` (`lcars.css`). Zoom shrinks every length inside the canvas, `vh` and `env()` included,
 so `.console-fitted` redefines those variables divided by `--fit`; do the same for any new
 viewport-sized rule used inside the canvas.
+In the iPhone home-screen app, iOS also blurs a strip below the status bar: `--blur-t` (24px there, 0
+everywhere else) is part of `--sa-t`, so use `--sa-t` and never the bare `env(safe-area-inset-top)`.
 
 ### 4.1 The crew console
 

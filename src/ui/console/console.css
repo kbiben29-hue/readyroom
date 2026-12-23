@@ -922,7 +922,7 @@ kbd {
 /* The canvas is zoomed by --fit, and zoom shrinks every length in it, the
  * viewport units and safe areas included: undo that for the fixed layers. */
 .console-fitted {
-	--sa-t: calc(env(safe-area-inset-top, 0px) / var(--fit));
+	--sa-t: calc((env(safe-area-inset-top, 0px) + var(--blur-t)) / var(--fit));
 	--sa-r: calc(env(safe-area-inset-right, 0px) / var(--fit));
 	--sa-b: calc(env(safe-area-inset-bottom, 0px) / var(--fit));
 	--sa-l: calc(env(safe-area-inset-left, 0px) / var(--fit));

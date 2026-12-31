@@ -1,6 +1,6 @@
 // Flight layer: flies token icons across the screen for each dispatch's token
 // movement (flow.ts plans the waves; this draws them). A fixed, pointer-less
-// overlay above the board — tokens move, cards never do (docs/ui-lcars.md §1).
+// overlay above the board (docs/ui-lcars.md §1); cards fly in cardFlight.tsx.
 //
 // DOM-imperative on purpose: a flight is a few absolutely-positioned <img>s
 // animated with the Web Animations API, created and removed within a second.
@@ -18,6 +18,7 @@ import { iconUrl } from './icons'
 import { RESOURCE_GLYPH } from './format'
 import { glyphMarkup } from './shorthandGlyphs'
 import { panAt, playCue } from './sound'
+import { screenRects } from './screenRect'
 
 const FLIGHT_MS = 720
 const STAGGER_MS = 80
@@ -37,14 +38,15 @@ function anchorEl(key: string): HTMLElement | null {
 function resolve(
 	chain: string[],
 ): { key: string; x: number; y: number; el: HTMLElement } | null {
+	const at = screenRects()
 	for (const key of chain) {
 		const el = anchorEl(key)
 		if (el === null) continue
-		const r = el.getBoundingClientRect()
-		if (r.width === 0 && r.height === 0) continue
-		if (r.bottom < 0 || r.top > window.innerHeight) continue
-		if (r.right < 0 || r.left > window.innerWidth) continue
-		return { key, x: r.left + r.width / 2, y: r.top + r.height / 2, el }
+		const r = at(el)
+		if (r.w === 0 && r.h === 0) continue
+		if (r.y + r.h < 0 || r.y > window.innerHeight) continue
+		if (r.x + r.w < 0 || r.x > window.innerWidth) continue
+		return { key, x: r.x + r.w / 2, y: r.y + r.h / 2, el }
 	}
 	return null
 }
@@ -74,7 +76,7 @@ function prefersReducedMotion(): boolean {
 	)
 }
 
-function canAnimate(): boolean {
+export function canAnimate(): boolean {
 	return (
 		typeof Element !== 'undefined' &&
 		typeof Element.prototype.animate === 'function' &&
@@ -177,8 +179,21 @@ function fly(host: HTMLElement, f: Flight, run: Running): void {
 
 export function FlightLayer() {
 	const motion = useGameStore((s) => s.motion)
-	const layer = useRef<HTMLDivElement>(null)
+	const layer = useRef<HTMLDivElement | null>(null)
 	const running = useRef<Running>({ timers: [], anims: [], nodes: [] })
+
+	// on the body, so the console's zoom does not move the tokens
+	useEffect(() => {
+		const el = document.createElement('div')
+		el.className = 'flight-layer'
+		el.setAttribute('aria-hidden', 'true')
+		document.body.appendChild(el)
+		layer.current = el
+		return () => {
+			el.remove()
+			layer.current = null
+		}
+	}, [])
 
 	useEffect(() => {
 		const host = layer.current
@@ -221,5 +236,5 @@ export function FlightLayer() {
 		})
 	}, [motion])
 
-	return <div ref={layer} className="flight-layer" aria-hidden="true" />
+	return null
 }

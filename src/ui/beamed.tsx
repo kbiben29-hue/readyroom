@@ -77,6 +77,7 @@ export function BeamedChips({
 						key={b}
 						type="button"
 						className="beamed-chip"
+						data-anchor={`card:${b}`}
 						title={`${heading}: ${label}`}
 						aria-label={`${heading}: ${label}`}
 						onClick={(e: MouseEvent) => {

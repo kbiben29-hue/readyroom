@@ -31,7 +31,7 @@ import { altPlayOperation, type AltPlayRef } from '../engine/altPlay'
 import { zoneKey, type GameState } from '../engine/state'
 import type { CardInstanceId } from '../engine/ids'
 import type { Intent } from '../engine/intents'
-import type { Seat } from '../engine/resolver/queries'
+import type { Seat, ZoneRef } from '../engine/resolver/queries'
 import type { Operation } from '../engine/resolver/nodes'
 import {
 	useGameStore,
@@ -945,6 +945,8 @@ export interface CardStackProps {
 	/** Drawn as a deck on the table: a small stacked back with the count as a
 	 *  badge and the label under it (the console's piles, docs/ui-lcars.md §4). */
 	deck?: boolean | undefined
+	/** The zone it stands for: where cards fly to and from (cardFlight.tsx). */
+	zone?: ZoneRef | undefined
 }
 
 export function CardStack({
@@ -954,6 +956,7 @@ export function CardStack({
 	warn,
 	extra,
 	deck,
+	zone,
 }: CardStackProps) {
 	const browseable =
 		browse !== undefined && browse !== null && browse.length > 0
@@ -970,6 +973,7 @@ export function CardStack({
 			<button
 				type="button"
 				className="stack-back"
+				data-anchor={zone === undefined ? undefined : `zone:${zoneKey(zone)}`}
 				onClick={openBrowse}
 				disabled={!browseable}
 				aria-label={`${label} (${count})`}

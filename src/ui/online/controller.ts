@@ -24,6 +24,7 @@ import type {
 	Subscription,
 } from '../../session/online'
 import { isStaleVersion } from '../../session/online'
+import type { CardMotion } from '../cardMoves'
 import type { ProjectedState } from '../projection'
 import { onlineClient } from './seats'
 
@@ -52,6 +53,7 @@ export interface OnlinePatch {
 	viewerSeat?: 0 | 1
 	canUndo?: boolean
 	motion?: null
+	cardMotion?: CardMotion | null
 	selected?: string[]
 	error?: string | null
 	warning?: string | null
@@ -111,6 +113,11 @@ export function createOnlineController(store: OnlineStoreAccess) {
 			viewerSeat: view.seat,
 			canUndo: view.canUndo,
 			motion: null,
+			// the first view, a reload and an undone move never animate
+			cardMotion:
+				cur.view !== null && view.state.log.length >= cur.view.state.log.length
+					? { before: cur.view.state, after: view.state }
+					: null,
 			...(prevChoice?.id !== nextChoice?.id ? { selected: [] } : {}),
 		})
 	}
@@ -181,6 +188,7 @@ export function createOnlineController(store: OnlineStoreAccess) {
 			pendingChoice: null,
 			canUndo: false,
 			motion: null,
+			cardMotion: null,
 			selected: [],
 			error: null,
 			warning: null,

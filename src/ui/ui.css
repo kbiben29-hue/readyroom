@@ -3071,8 +3071,8 @@ h3,
 /* ------------------------------------------------------ token motion ----
  * What just happened, made visible (flow.ts / flight.tsx / delta.tsx):
  * tokens fly from their source to the pool they land in, and every counter
- * they leave or reach floats its delta. The one deliberate exception to
- * "the table never moves" — tokens may fly, cards still never do. */
+ * they leave or reach floats its delta. The cards themselves fly in
+ * cardFlight.tsx (.fly-card, below). */
 
 .flight-layer {
 	position: fixed;
@@ -3120,6 +3120,78 @@ h3,
 	font-family: 'Antonio', sans-serif;
 	font-size: 13px;
 	white-space: nowrap;
+}
+
+/* cards, Away Teams and ships on their way: copies on document.body */
+.fly-card,
+.fly-piece {
+	position: fixed;
+	z-index: 85;
+	pointer-events: none;
+	will-change: transform;
+}
+.fly-card {
+	perspective: 900px;
+}
+.fly-inner {
+	position: relative;
+	width: 100%;
+	height: 100%;
+	transform-style: preserve-3d;
+}
+.fly-face,
+.fly-back {
+	position: absolute;
+	inset: 0;
+	border: 1px solid var(--hair);
+	border-radius: 5px;
+	overflow: hidden;
+	box-shadow: 0 10px 26px #000b;
+	-webkit-backface-visibility: hidden;
+	backface-visibility: hidden;
+}
+.fly-face {
+	display: grid;
+	place-items: center;
+	background: var(--ground);
+	border-top: 4px solid var(--sc, var(--hair));
+	color: var(--text);
+	font-size: 11px;
+	text-align: center;
+}
+.fly-face img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	object-position: top;
+}
+.fly-back {
+	transform: rotateY(180deg);
+}
+.fly-piece {
+	display: grid;
+	place-items: center;
+	width: 28px;
+	height: 28px;
+	border-radius: 50%;
+	background: var(--ground);
+	color: var(--seat);
+	box-shadow:
+		0 0 0 2px currentColor,
+		0 0 14px 3px currentColor;
+}
+.fly-seat-0 {
+	--seat: var(--ice);
+}
+.fly-seat-1 {
+	--seat: var(--salmon);
+}
+.fly-piece span {
+	width: 18px;
+	height: 18px;
+	background: currentColor;
+	-webkit-mask: var(--icon) center / contain no-repeat;
+	mask: var(--icon) center / contain no-repeat;
 }
 
 /* the card whose effect fired glows as its tokens leave */

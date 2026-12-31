@@ -117,6 +117,7 @@ export function ShipStandees({
 						key={iid}
 						type="button"
 						className={cls}
+						data-ship={iid}
 						title={label}
 						aria-label={`Ship: ${label}`}
 						onClick={(e: MouseEvent) => {
@@ -130,6 +131,7 @@ export function ShipStandees({
 					<span
 						key={iid}
 						className={cls}
+						data-ship={iid}
 						title={label}
 						aria-label={`Ship: ${label}`}
 					>

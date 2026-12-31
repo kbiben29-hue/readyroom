@@ -1,4 +1,4 @@
-// Token flights (docs/ui-lcars.md §1 — tokens may fly, cards never move).
+// Token flights (docs/ui-lcars.md §1 — the cards themselves are cardMoves.ts).
 //
 // The engine's `fx` trail (src/engine/fx.ts) records every EFFECT step's net
 // token changes and the card that caused them. This module turns one dispatch's

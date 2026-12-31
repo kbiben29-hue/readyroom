@@ -14,6 +14,7 @@
 
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import type { CardInstanceId } from '../engine/ids'
+import { withDrop } from './cardFlight'
 import { useGameStore } from './store'
 
 /** Movement (screen px) before a press becomes a drag. */
@@ -106,6 +107,7 @@ export function onHandPointerDown(e: ReactPointerEvent): void {
 		if (ev.pointerId !== pointerId) return
 		const dragged = ghost !== null
 		const drop = dragged && overTable(ev.clientX, ev.clientY)
+		const g = ghost?.getBoundingClientRect()
 		finish()
 		if (!dragged) return // a plain click: the card's own onClick handles it
 		// the click that follows a drag must not also open the card
@@ -118,7 +120,10 @@ export function onHandPointerDown(e: ReactPointerEvent): void {
 			() => window.removeEventListener('click', swallow, { capture: true }),
 			0,
 		)
-		if (drop) useGameStore.getState().cardDropped(iid)
+		if (drop && g !== undefined)
+			withDrop(iid, { x: g.left, y: g.top, w: g.width, h: g.height }, () =>
+				useGameStore.getState().cardDropped(iid),
+			)
 	}
 
 	const cancel = (ev: PointerEvent) => {

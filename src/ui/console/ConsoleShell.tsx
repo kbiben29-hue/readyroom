@@ -30,6 +30,7 @@ import {
 import { CardZoom } from '../cards'
 import { ChoicePanel } from '../choice'
 import { RecoverableErrorBoundary } from '../errorScreen'
+import { CardFlightLayer } from '../cardFlight'
 import { FlightLayer } from '../flight'
 import { seatLabel } from '../format'
 import { OnlineStrip } from '../online/OnlineStrip'
@@ -74,6 +75,7 @@ export function ConsoleShell({ state }: { state: GameState }) {
 					<PassDeviceBar state={state} />
 					<ChoicePanel />
 					<CardZoom />
+					<CardFlightLayer />
 					<FlightLayer />
 					<BotHistory />
 					<BotHighlight />

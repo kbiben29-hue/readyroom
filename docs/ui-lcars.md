@@ -17,7 +17,7 @@ LCARS is not a skin of coloured rectangles. Its actual grammar is **a frame that
 state around content that stays still.** That maps onto this game better than any table-felt
 theme would:
 
-> **The frame carries state. The table never moves.**
+> **The frame carries state. The table moves only when the game does.**
 
 - Everything coloured is **chrome**: the rail, the elbows, the top/bottom bars, section headers,
   the choice dialog's stripe. Chrome may recolour, pulse, or switch label at any time.
@@ -31,14 +31,22 @@ Two consequences worth stating, because they're the ones that get eroded later:
    choice dialog repeats them so the decision stays readable while it covers the board, laid
    out the way the board is (grouped by zone, Locations by area, with their tokens), never as a
    loose pile of copies.
-2. **No animation moves a card between zones in v1.** The log is the record of movement.
+2. **A card moves between zones the way it would on a real table.** Every dispatch flies each card
+   that changed zone from where it was to where it is (Market → hand or fleet, hand → table, played
+   cards → Discard, Draw → hand turning over, the Market refilling), the cards that only made room
+   glide, and Away Teams and ships travel to their Location. This replaced v1's "no card moves
+   between zones" rule. `cardMoves.ts` works out the moves from the viewer's view before and after
+   (so a flight never shows a face the screen would not), `cardFlight.tsx` draws them. A pile takes
+   part by carrying `data-anchor="zone:<zoneKey>"`. The board is already final underneath: a flight
+   never delays a click. Measure positions with `screenRect.ts`, never `getBoundingClientRect`
+   alone: the canvas is zoomed on small screens and browsers disagree about what that reports.
 
-**The one deliberate exception: tokens fly.** Resources and action tokens travel from where
+**Tokens fly too.** Resources and action tokens travel from where
 they came from to where they went — out of the passive that produced them, into the card
 they paid for, from the opponent's pool into yours — and every counter they leave or reach
-floats its `+n` / `−n` (`src/ui/flow.ts`, `flight.tsx`, `delta.tsx`). Cards still never move.
+floats its `+n` / `−n` (`src/ui/flow.ts`, `flight.tsx`, `delta.tsx`).
 Undo, passing the device and loading a save never animate; `prefers-reduced-motion` keeps
-the delta badges and drops the flights.
+the delta badges and drops the flights, cards' included.
 
 **The ground has depth.** The console is a bridge station: past the panels is a nebula, three depths
 of slowly drifting stars and, for ~25 seconds of every two minutes, a distant ship
@@ -354,6 +362,6 @@ warning, distinct from the frame-level alarm.
 
 ## 11. Explicitly not in v1
 
-Card-movement animation (token flights are in — §1), sound, the LCARS boot sequence, 3D flips, and the
+Sound, the LCARS boot sequence, 3D flips, and the
 vertical rail (§4 — it lost to the board on width). `todo/14`
 §9 already defers these; the design does not secretly depend on any of them.

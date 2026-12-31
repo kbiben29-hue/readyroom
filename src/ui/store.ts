@@ -62,6 +62,7 @@ import {
 import { project, HIDDEN_DEF, type ProjectedState } from './projection'
 import { poolDiff } from '../engine/fx'
 import { residualChanges, type Motion } from './flow'
+import type { CardMotion } from './cardMoves'
 import { loadBrowserCatalog } from './browserCatalog'
 import { cueDispatch } from './gameSounds'
 import { playCue } from './sound'
@@ -337,6 +338,7 @@ function commit(intent: Intent, decider: Seat): void {
 	const a = adapter!
 	const viewerSeat = useGameStore.getState().viewerSeat
 	const before = a.state
+	const shown = useGameStore.getState().projected
 	a.dispatch(intent)
 	deciders.length = Math.min(deciders.length, a.session.log.length - 1)
 	deciders.push(decider)
@@ -344,6 +346,10 @@ function commit(intent: Intent, decider: Seat): void {
 	useGameStore.setState({
 		...snap,
 		motion: motionOf(before, a.state, snap.projected),
+		cardMotion:
+			shown === null || snap.projected === null
+				? null
+				: { before: shown, after: snap.projected },
 		...(intent.t === 'RESOLVE_CHOICE' || isBoundary(intent)
 			? { selected: [] }
 			: {}),
@@ -672,6 +678,9 @@ export interface GameStore {
 	 *  delta badges (flow.ts). Null after anything that is not play — undo,
 	 *  passing the device, loading — so those never animate. */
 	motion: Motion | null
+	/** The view before and after the last dispatch, for cardFlight.tsx. Null
+	 *  whenever the table must not animate (undo, load, passing the device). */
+	cardMotion: CardMotion | null
 	/** Debug escape hatch (todo/15 §2): when on, the projection shows every
 	 *  card — no hiding. Behind a DEV flag in the UI. */
 	revealAll: boolean
@@ -746,6 +755,7 @@ type SnapshotFields = Pick<
 	| 'pendingChoice'
 	| 'canUndo'
 	| 'motion'
+	| 'cardMotion'
 	| 'botToMove'
 >
 
@@ -762,6 +772,7 @@ function snapshot(viewerSeat: Seat): SnapshotFields {
 			pendingChoice: null,
 			canUndo: false,
 			motion: null,
+			cardMotion: null,
 			botToMove: null,
 		}
 	}
@@ -775,6 +786,7 @@ function snapshot(viewerSeat: Seat): SnapshotFields {
 		pendingChoice: adapter.state.pendingChoice,
 		canUndo: undoPolicy(adapter.session, deciders).allowed,
 		motion: null,
+		cardMotion: null,
 		botToMove: bot,
 	}
 }
@@ -871,6 +883,7 @@ export const useGameStore = create<GameStore>((set) => ({
 	warning: null,
 	canUndo: false,
 	motion: null,
+	cardMotion: null,
 	botToMove: null,
 	botThinking: null,
 	botPaused: false,
@@ -915,6 +928,7 @@ export const useGameStore = create<GameStore>((set) => ({
 			pendingChoice: null,
 			canUndo: false,
 			motion: null,
+			cardMotion: null,
 			selected: [],
 			detailIid: null,
 			hoverIid: null,

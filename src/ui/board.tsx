@@ -79,6 +79,7 @@ export function CentrePiles() {
 						label={sequence > 0 ? `Stardate ${sequence}` : 'Stardates'}
 						count={state.stardates.pile.length}
 						deck
+						zone={{ k: 'STARDATE_PILE' }}
 					/>
 					<DeltaCounter
 						pool="stardate"
@@ -97,8 +98,15 @@ export function CentrePiles() {
 					count={incidents.length}
 					warn={incidents.length <= 2}
 					deck
+					zone={{ k: 'INCIDENT_DECK' }}
 				/>
-				<CardStack label="Junk" count={junk.length} browse={junk} deck />
+				<CardStack
+					label="Junk"
+					count={junk.length}
+					browse={junk}
+					deck
+					zone={{ k: 'JUNK' }}
+				/>
 			</div>
 			{state.resolutionTriggered && (
 				<div className="resolution-banner" role="status">
@@ -116,8 +124,19 @@ export function DeckPiles({ seat }: { seat: Seat }) {
 	const discard = useZones({ k: 'DISCARD', seat })
 	return (
 		<div className="deck-piles" aria-label={`${seatLabel(seat)} deck`}>
-			<CardStack label="Draw" count={draw.length} deck />
-			<CardStack label="Discard" count={discard.length} browse={discard} deck />
+			<CardStack
+				label="Draw"
+				count={draw.length}
+				deck
+				zone={{ k: 'DRAW', seat }}
+			/>
+			<CardStack
+				label="Discard"
+				count={discard.length}
+				browse={discard}
+				deck
+				zone={{ k: 'DISCARD', seat }}
+			/>
 		</div>
 	)
 }
@@ -151,7 +170,12 @@ function MarketSuitCol({ suit }: { suit: MarketSuit }) {
 					<Icon id={suitIconId(suit)} label={suit} size="md" />
 					{suit}
 				</span>
-				<CardStack label={`${suit} deck`} count={deck.length} deck />
+				<CardStack
+					label={`${suit} deck`}
+					count={deck.length}
+					deck
+					zone={{ k: 'MARKET_DECK', suit }}
+				/>
 			</div>
 			<div className="market-offer-slot">
 				{offers.length > 0 ? (
@@ -488,9 +512,24 @@ export function CrewBoard({ seat }: { seat: Seat }) {
               browsable, an opponent's is a count only (rules/04 §4.5). Your
               resources and Away Teams are in the top bar. */}
 				<div className="console-tiles">
-					<PileTile label="Reserve" iids={reserve} browse={false} />
-					<PileTile label="Development" iids={development} browse />
-					<PileTile label="Log" iids={log} browse={seat === viewer} />
+					<PileTile
+						label="Reserve"
+						iids={reserve}
+						browse={false}
+						zone={{ k: 'RESERVE', seat }}
+					/>
+					<PileTile
+						label="Development"
+						iids={development}
+						browse
+						zone={{ k: 'DEVELOPMENT', seat }}
+					/>
+					<PileTile
+						label="Log"
+						iids={log}
+						browse={seat === viewer}
+						zone={{ k: 'LOG', seat }}
+					/>
 					<span
 						className="console-tile tile-pile tile-missions"
 						title={`${done} of ${pl.missions.length} missions completed`}
@@ -632,10 +671,13 @@ function PileTile({
 	label,
 	iids,
 	browse,
+	zone,
 }: {
 	label: string
 	iids: readonly CardInstanceId[]
 	browse: boolean
+	/** Where its cards fly to and from (cardFlight.tsx). */
+	zone: ZoneRef
 }) {
 	const body = (
 		<>
@@ -647,6 +689,7 @@ function PileTile({
 		return (
 			<span
 				className="console-tile tile-pile"
+				data-anchor={`zone:${zoneKey(zone)}`}
 				title={
 					browse
 						? `${label}: empty`
@@ -660,6 +703,7 @@ function PileTile({
 		<button
 			type="button"
 			className="console-tile tile-pile tile-browse"
+			data-anchor={`zone:${zoneKey(zone)}`}
 			title={`browse ${label}`}
 			aria-label={`${label} (${iids.length}) — browse`}
 			onClick={() => browsePile(label, iids)}

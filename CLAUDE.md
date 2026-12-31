@@ -109,7 +109,7 @@ fetcher (`src/data/stccFetch.ts`, also behind `npm run fetch-cards`) into the ap
 the hosted game.
 
 **UI** (`src/ui/`): React 19 + Zustand. It renders state read-only and dispatches intents; each
-`PendingChoice` kind has a renderer. The console (`console/`) is the only layout:
+`PendingChoice` kind has a renderer (`choice.tsx`: show cards, piles and tracks to tap, not lists). The console (`console/`) is the only layout:
 `ConsoleFit` scales it to phones, tablets and narrow windows, and a phone held upright gets the same
 components stacked (`.console-upright` rules at the end of `console.css`; no separate shell).
 Holding any card reads it: `look.ts`, by its `data-look` / `data-look-def` attribute.

@@ -212,6 +212,7 @@ What the layout follows:
 | H      | pin the hand up / let it drop        |
 | V      | the opponent on screen               |
 | L      | the log drawer                       |
+| T      | tuck a waiting choice away and back  |
 | F      | fullscreen                           |
 | Option | hold over a card to zoom it          |
 | Esc    | close the topmost layer              |
@@ -319,15 +320,29 @@ it sits where the eye is. It always carries: the choice kind, the prompt, **the 
 min/max with a live count, and Decline when optional. One renderer per `PendingChoice` kind
 (`docs/state-machine.md` §4):
 
-| Kind                 | Treatment                                                                                                 |
-| -------------------- | --------------------------------------------------------------------------------------------------------- |
-| `CHOOSE_CARDS`       | rings in situ; disabled candidates greyed **with their reason**; live `n selected · min–max`              |
-| Locations            | `CHOOSE_LOCATION`, or `CHOOSE_CARDS` over Locations: one picker by area, tokens and ships shown           |
-| Operations           | which PLAY / which operation to duplicate: the card, each printed operation a block                       |
-| `CHOOSE_DESTINATION` | the gained card beside **Top of deck** stacked over **Discard pile**; one _Remember decision_ checkbox    |
-| `OPTIONAL_TRIGGERS`  | a row per reaction (card + printed text), Use toggles in pick order, highlighting the card in play        |
-| `ORDER_OPERATIONS`   | drag list + **Auto** when the engine proved independence                                                  |
-| Control Step         | the secured Location ringed, with the price (opponent's Glory, cleared tokens) stated _before_ the button |
+| Kind                    | Treatment                                                                                                |
+| ----------------------- | -------------------------------------------------------------------------------------------------------- |
+| `CHOOSE_CARDS`          | rings in situ; disabled candidates greyed **with their reason**; live `n selected · min–max`             |
+| Locations               | `CHOOSE_LOCATION`, or `CHOOSE_CARDS` over Locations: one picker by area, tokens and ships shown          |
+| Operations              | which PLAY / which operation to duplicate: the card, each printed operation a block                      |
+| `CONFIRM`               | the source card, big, is the yes; **Yes** / **No** beside it                                             |
+| `CHOOSE_OPTION`         | the source card beside its effects, each a block to tap; "which deck?" shows the decks                   |
+| `CHOOSE_SUIT`           | the suits as they lie in the Market; the deck and the face-up card both stand for the suit               |
+| `CHOOSE_SPECIALTY`      | your own track bars, tapped                                                                              |
+| `CHOOSE_TRAIT`, amounts | the source card beside tiles (more than 12 amounts: a stepper)                                           |
+| `CHOOSE_DESTINATION`    | the gained card beside your **Draw deck** and **Discard pile**, tapped; one _Remember decision_ checkbox |
+| `OPTIONAL_TRIGGERS`     | a row per reaction (card + printed text), tapped in pick order, highlighting the card in play            |
+| `ORDER_*`               | the cards (operations with their text): tap them in order, numbered; the last places itself              |
+| `CHOOSE_WITNESS`        | the sets as cards; tapping any card picks its set                                                        |
+
+Text buttons are left for what is not a thing on the table (Confirm, None, Yes, No, a printed effect).
+A choice about a card's effect uses `BesideCard`, a deck or pile uses `PilePick`.
+
+**The window tucks away** (`ChoiceWindow`): **See the table** at its top left, a swipe down on the
+strip around it, or **T**, folds it to a slim bar above the hand (higher when hand cards are on offer,
+to clear the raised hand). What was picked stays picked. Where the picks can be made on the table (`live`: cards and
+Locations) the bar keeps Confirm / None / Clear. Every new choice opens untucked. In a window taller
+than the screen the buttons stay stuck to its bottom edge.
 
 With no choice pending the head bar is the turn control: phase, one obvious primary action, the
 unused-action warning (`todo/14` §5); **Orders** (O, or the menu) carries the number of legal moves

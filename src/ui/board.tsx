@@ -209,7 +209,13 @@ export function MarketSlot({
 }: {
 	suit: MarketSuit
 	deckPick?:
-		| { selected: boolean; disabled?: string | undefined; onClick: () => void }
+		| {
+				selected: boolean
+				disabled?: string | undefined
+				/** the deck stands for its suit, not for its top card */
+				whole?: boolean
+				onClick: () => void
+		  }
 		| undefined
 	children: ReactNode
 }) {
@@ -226,7 +232,12 @@ export function MarketSlot({
 				) : (
 					<div
 						className={`cardstack cardstack-deck deck-pick${deckPick.selected ? ' candidate-selected' : ''}${deckPick.disabled !== undefined ? ' candidate-disabled' : ''}`}
-						title={deckPick.disabled ?? `The top card of the ${suit} deck`}
+						title={
+							deckPick.disabled ??
+							(deckPick.whole === true
+								? suit
+								: `The top card of the ${suit} deck`)
+						}
 					>
 						<button
 							type="button"
@@ -234,11 +245,17 @@ export function MarketSlot({
 							onClick={deckPick.onClick}
 							disabled={deckPick.disabled !== undefined}
 							aria-pressed={deckPick.selected}
-							aria-label={`Top card of the ${suit} deck (${deck.length})`}
+							aria-label={
+								deckPick.whole === true
+									? `${suit} (deck of ${deck.length})`
+									: `Top card of the ${suit} deck (${deck.length})`
+							}
 						>
 							<DeckBack count={deck.length} />
 						</button>
-						<div className="stack-count">top card, face down</div>
+						{deckPick.whole !== true && (
+							<div className="stack-count">top card, face down</div>
+						)}
 					</div>
 				)}
 				{children !== undefined &&
@@ -621,7 +638,7 @@ export function SpecialtyBar({
 }: {
 	specialty: SpecialtyId
 	position: number
-	multipliers: { step: number; value: number }[]
+	multipliers: readonly { step: number; value: number }[]
 }) {
 	// the highest glyph reached; ×0 below an Advanced side's first glyph
 	// (rules/07 §7.1.4)

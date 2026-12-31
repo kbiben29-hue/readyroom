@@ -1773,6 +1773,65 @@ h3,
 	border-left: 6px solid var(--c, var(--sunflower));
 	box-shadow: 0 10px 48px #000c;
 }
+/* its top strip: a wide place to swipe, the button at the left thumb */
+.choice-strip {
+	position: sticky;
+	top: -10px;
+	z-index: 3;
+	display: flex;
+	margin: -10px -12px 8px;
+	padding: 6px 12px;
+	background: var(--panel);
+	touch-action: none;
+}
+.choice-tuck {
+	min-height: 32px;
+	padding: 0 14px;
+	font-size: 13px;
+}
+/* tucked away: a slim bar above the hand; the table is yours to look at, and
+   (`choice-live`) to pick from */
+.choice-tucked {
+	top: auto;
+	bottom: calc(var(--dock-h, 64px) + 14px + var(--sa-b));
+	transform: translateX(-50%);
+	display: flex;
+	align-items: center;
+	gap: 6px 14px;
+	flex-wrap: wrap;
+	padding-block: 6px;
+	overflow: visible;
+}
+.choice-tucked > :not(.choice-strip, .choice-head) {
+	display: none;
+}
+.choice-tucked.choice-live > .choice-actions {
+	display: flex;
+	margin: 0;
+	padding: 0;
+}
+/* picking from the hand: clear of it when raised (its cards are 156px wide).
+   Never tie this to the hand being raised: pressing Confirm lowers the hand,
+   and the button would slip away from under the finger. */
+.choice-tucked.choice-from-hand {
+	bottom: calc(156px * 1.45 + 24px + var(--sa-b));
+}
+.choice-tucked .choice-strip {
+	position: static;
+	margin: 0;
+	padding: 4px 0;
+}
+.choice-tucked .choice-prompt strong {
+	flex: 0 1 auto;
+}
+.choice-tucked .choice-head {
+	flex: 1 1 200px;
+	align-items: center;
+	margin: 0;
+}
+.choice-tucked :is(.choice-for, .source-card) {
+	display: none;
+}
 .choice-head {
 	margin-bottom: 10px;
 	display: flex;
@@ -1782,13 +1841,15 @@ h3,
 }
 .choice-prompt {
 	display: flex;
-	flex-direction: column;
-	gap: 3px;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 3px 12px;
 	min-width: 0;
 	/* a long prompt wraps instead of stretching the dialog */
 	max-width: 640px;
 }
 .choice-prompt strong {
+	flex: 1 0 100%;
 	font-family: 'Antonio', sans-serif;
 	font-size: 17px;
 	letter-spacing: 0.04em;
@@ -1819,6 +1880,15 @@ h3,
 	flex-wrap: wrap;
 	margin-top: 10px;
 }
+/* a window taller than the screen scrolls; its buttons stay in reach */
+.choice-panel > .choice-actions {
+	position: sticky;
+	bottom: -10px;
+	z-index: 3;
+	margin-bottom: -10px;
+	padding-block: 6px 10px;
+	background: var(--panel);
+}
 .choice-options {
 	display: flex;
 	flex-direction: column;
@@ -1848,28 +1918,6 @@ h3,
 	flex: 1 1 0;
 	min-width: 0;
 }
-.specialty-research {
-	--sp: var(--research);
-}
-.specialty-influence {
-	--sp: var(--influence);
-}
-.specialty-military {
-	--sp: var(--military);
-}
-.specialty-btn,
-.specialty-btn:hover:not(:disabled) {
-	flex: 1 1 0;
-	min-width: 110px;
-	justify-content: center;
-	background: var(--sp);
-	color: #0c0c14;
-	font-weight: 700;
-}
-.specialty-btn:hover:not(:disabled) {
-	filter: brightness(1.12);
-	box-shadow: inset 0 0 0 2px #fff8;
-}
 /* room for the Away Team markers that stand half over the card's edges */
 .location-tile {
 	align-items: center;
@@ -1877,10 +1925,29 @@ h3,
 	max-width: none;
 	padding-inline: 12px;
 }
-.option-row {
-	text-align: left;
+.option-row,
+.choice-tile {
+	padding: 10px 14px;
+	border: 0;
+	border-left: 5px solid var(--c, var(--sunflower));
 	border-radius: 4px;
-	justify-content: flex-start;
+	background: var(--panel-2);
+	color: var(--text);
+	font: inherit;
+	font-size: 15px;
+	line-height: 1.45;
+	text-align: left;
+	min-height: 44px;
+	max-width: 56ch;
+	cursor: pointer;
+}
+.option-row:hover:not(:disabled),
+.choice-tile:hover {
+	background: #26263a;
+	box-shadow: inset 0 0 0 2px var(--ice);
+}
+.option-row:disabled {
+	cursor: default;
 }
 .option-disabled {
 	opacity: 0.5;
@@ -2010,16 +2077,144 @@ h3,
 	gap: 14px;
 	flex-wrap: wrap;
 }
-/* Top of deck above Discard pile, one column beside the card. */
-.dest-options {
+.dest-card .card,
+.choice-beside-card .card,
+.pile-pick .card,
+.order-tile .card,
+.reaction-row .card {
+	width: 110px;
+}
+:is(.dest-card, .choice-beside-card, .pile-pick, .order-tile, .reaction-row)
+	.card-board
+	.card-inner {
+	min-height: calc(108px * 1.397);
+}
+.dest-arrow {
+	font-size: 26px;
+	color: var(--dim);
+}
+/* the card a choice comes from, beside its options */
+.choice-beside {
 	display: flex;
-	flex-direction: column;
+	align-items: flex-start;
+	gap: 16px;
+}
+.choice-beside-card {
+	flex: none;
+}
+.choice-beside-body {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+/* short answers with no card of their own: traits, amounts */
+.choice-tiles {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	max-width: 520px;
+}
+.choice-tile {
+	font-family: 'Antonio', sans-serif;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+}
+.amount-tile {
+	min-width: 56px;
+	min-height: 64px;
+	font-size: 24px;
+	text-align: center;
+}
+.track-pick {
+	display: block;
+	width: min(480px, 100%);
+	min-width: 300px;
+	min-height: 44px;
+	padding: 6px;
+	border: 0;
+	border-radius: 20px;
+	background: none;
+	font: inherit;
+	cursor: pointer;
+}
+.track-pick:hover {
+	box-shadow: 0 0 0 2px var(--ice);
+}
+/* a deck or pile to tap: the size of the card beside it */
+.pile-picks {
+	display: flex;
 	gap: 14px;
 }
-.dest-btn {
-	min-width: 150px;
+.pile-pick {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 6px;
+	padding: 6px;
+	border: 0;
+	border-radius: 6px;
+	background: none;
+	color: var(--text);
+	font: inherit;
+	cursor: pointer;
+}
+.pile-pick:hover {
+	box-shadow: 0 0 0 2px var(--ice);
+}
+.pile-picked {
+	box-shadow: 0 0 0 2px var(--sunflower);
+}
+.pile-back {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	width: 110px;
+	height: calc(108px * 1.397 + 2px);
+	border: 1px solid #26304a;
+	border-radius: 4px;
+	background: repeating-linear-gradient(
+		135deg,
+		#131a2c 0 6px,
+		#0f1424 6px 12px
+	);
+	color: var(--periwinkle);
+	font-size: 24px;
+	box-shadow:
+		2px 2px 0 0 #26304a,
+		4px 4px 0 -1px #0f1424,
+		4px 4px 0 0 #26304a;
+}
+.pile-back .stack-n {
+	position: absolute;
+	top: -6px;
+	right: -8px;
+	min-width: 24px;
+	padding: 0 6px;
+	border-radius: 999px;
+	background: var(--periwinkle);
+	color: var(--ink);
+	font-family: 'Antonio', sans-serif;
+	font-size: 15px;
+	font-weight: 600;
+	line-height: 22px;
+	text-align: center;
+}
+.pile-empty {
+	background: none;
+	border-color: var(--dim);
+	box-shadow: none;
+	opacity: 0.6;
+}
+.pile-pick-label {
+	font-family: 'Antonio', sans-serif;
+	font-size: 14px;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
 }
 .dest-remember {
+	margin-top: 12px;
+	min-height: 32px;
 	display: flex;
 	align-items: center;
 	gap: 8px;
@@ -2031,46 +2226,43 @@ h3,
 	width: 16px;
 	height: 16px;
 }
-.dest-default {
-	box-shadow: inset 0 0 0 2px var(--sunflower);
+/* tap the cards in the order you want them */
+.order-tiles {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 14px;
 }
-
-.order-list {
-	list-style: none;
-	margin: 0;
-	padding: 0;
+.order-tile {
+	position: relative;
+	width: 170px;
 	display: flex;
 	flex-direction: column;
-	gap: var(--gap);
-}
-.order-row {
-	display: flex;
 	align-items: center;
-	gap: 8px;
-	padding: 5px 10px;
-	background: var(--panel-2);
-	border-radius: 4px;
-	border-left: 4px solid var(--periwinkle);
+	gap: 5px;
 }
-.order-index {
-	width: 22px;
-	text-align: center;
-	color: var(--dim);
+.order-place {
+	position: absolute;
+	top: -6px;
+	left: 18px;
+	min-width: 30px;
+	line-height: 30px;
+	border-radius: 999px;
+	background: var(--ice);
+	color: var(--ink);
+	font-family: 'Antonio', sans-serif;
+	font-size: 18px;
 	font-weight: 700;
-	font-variant-numeric: tabular-nums;
+	text-align: center;
+	pointer-events: none;
 }
-.order-actions {
-	margin-left: auto;
-	display: flex;
-	gap: var(--gap);
+.order-tile-name {
+	text-align: center;
+	font-size: 14px;
 }
-.op-name {
-	display: inline-flex;
-	align-items: center;
-	gap: 6px;
-	flex: 1;
-	min-width: 0;
-	flex-wrap: wrap;
+.order-tile-text {
+	margin: 0;
+	font-size: 13px;
+	line-height: 1.4;
 }
 
 /* the reaction window: one row per offered REACTION — its card, the printed

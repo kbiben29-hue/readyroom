@@ -25,7 +25,7 @@ Goal: Ready Room looks, sounds and feels as finished as Kris's **LotR LCG** (kbi
 | First screen | Title screen with art and mood, box → scenario → mode, decks                     | Goes straight to a toolbar of buttons and a setup form                            |
 | Table        | Felt / scene behind the cards, things drifting in the background                 | Drifting stars behind smoked-glass panels, card shadows; zones are named outlines |
 | Cards        | Fly between deck, hand, table and discard; fanned hand; hold any card to read it | Cards, teams and ships fly between zones; fanned hand; hold any card to read it   |
-| Choices      | The cards themselves, in a tray that tucks away                                  | Mostly cards, some lists and text buttons                                         |
+| Choices      | The cards themselves, in a tray that tucks away                                  | The cards, piles and tracks themselves, in a window that tucks away               |
 | Sound        | Ambience beds per scene, a tap on every press, sounds for every kind of event    | 15 event sounds and a menu theme; silence the rest of the time                    |
 | Big moments  | Enemies loom in, shake / hit flash, stamps, parchment story pages, end screens   | Red alert flash; plain end screen                                                 |
 | Toolbar      | A few buttons; the rest in menus                                                 | Undo, the step and Menu; the rest in an LCARS side panel                          |
@@ -60,7 +60,7 @@ Goal: Ready Room looks, sounds and feels as finished as Kris's **LotR LCG** (kbi
 - [x] **7. Hold any card to read it.** _(done 2026-12-31; works with the mouse and on card names in the log too)_ One long-press listener for the whole screen, like LotR's
       `src/ui/look.ts`: hold (touch, pen or mouse) any card (table, Market, hand, piles, prompts, log) to see it
       big and readable, with a little buzz on phones. The hand fans like LotR's and keeps its drag to play.
-- [ ] **8. Every choice is cards.** Go through every `PendingChoice` renderer in `src/ui/choice.tsx`: anything still
+- [x] **8. Every choice is cards.** _(done 2026-12-31; ordering is tapping the cards, piles and tracks are tapped too)_ Go through every `PendingChoice` renderer in `src/ui/choice.tsx`: anything still
       shown as a list or text buttons (pick a Location, a crew member, a Market card, an op option) shows the cards
       or Locations themselves. The choice window can tuck away to look at the table, like LotR's `.tray`.
 

@@ -5,13 +5,16 @@
 //     where they physically are (Hand / Market / Neutral Zone render the
 //     accent ring from the store's `selected`), and the panel lists them too;
 //   - disabled candidates are greyed WITH their reason;
+//   - the choices are the cards themselves (or decks, Locations, tracks); a
+//     choice about a card's effect lays that card beside its options;
+//   - the window tucks away to look at the table (ChoiceWindow);
 //   - route by choice.seat: in hot-seat, a choice for the opponent shows the
 //     pass-the-device interstitial first (docs/ui-spec.md §4).
 //
 // Every renderer hands a selection to `confirmChoice`, which dispatches
 // RESOLVE_CHOICE; the engine re-validates (never trust the client).
 
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import type {
 	PendingChoice,
 	ChoiceDisabledCard,
@@ -21,6 +24,7 @@ import type { OperationRef } from '../engine/state'
 import { otherSeat, zoneKey } from '../engine/state'
 import type { CardInstanceId } from '../engine/ids'
 import type { Seat, ZoneRef } from '../engine/resolver/queries'
+import type { CardDef } from '../data/schema'
 import type { MarketSuit, SpecialtyId, TraitId } from '../data/ids'
 import { describeOperation } from '../engine/describe'
 import {
@@ -31,8 +35,9 @@ import {
 	confirmChoice,
 	usePendingChoice,
 } from './store'
-import { CardFace, CardSprite, OpText } from './cards'
-import { MarketSlot } from './board'
+import { CardFace, CardSprite, DeckBack, OpText } from './cards'
+import { MarketSlot, SpecialtyBar } from './board'
+import { useShortcut } from './console/useShortcut'
 import { LocationCard, isLocationInPlay } from './location'
 import { OperationOptions, operationOptions } from './opOptions'
 import { seatLabel } from './format'
@@ -48,32 +53,137 @@ const SKIP_CONTROL = '__SKIP__' as CardInstanceId
 // shared bits
 // ---------------------------------------------------------------------------
 
+/** The card a choice comes from. The instance may have gone face-down (an
+ *  Incident returned to its deck mid-effect, an ALLY gained onto the deck
+ *  top): then the def id stamped on the choice names it, and `live` is false.
+ *  A card nobody may name is null. */
+function useSource(
+	choice: Pick<PendingChoice, 'sourceCard' | 'sourceDef'>,
+): { iid: CardInstanceId; def: CardDef; live: boolean } | null {
+	const liveDef = useDefForIid(choice.sourceCard)
+	const stampedDef = useDefById(choice.sourceDef ?? '')
+	const def = liveDef ?? stampedDef
+	if (choice.sourceCard === null || def === null) return null
+	return { iid: choice.sourceCard, def, live: liveDef !== null }
+}
+
 function SourceCard({
-	sourceCard,
-	sourceDef,
+	choice,
 	label,
 }: {
-	sourceCard: CardInstanceId | null
-	sourceDef?: string | undefined
+	choice: PendingChoice
 	label?: string | undefined
 }) {
-	// The instance may have gone face-down (an Incident returned to its deck
-	// mid-effect, an ALLY gained onto the deck top) — fall back to the def id
-	// stamped on the choice. A card nobody may name is left out.
-	const liveDef = useDefForIid(sourceCard)
-	const stampedDef = useDefById(sourceDef ?? '')
-	const def = liveDef ?? stampedDef
-	if (sourceCard === null || def === null) return null
+	const source = useSource(choice)
+	if (source === null) return null
 	return (
 		<span className="source-card">
 			{label !== undefined && <span>{label}</span>}
-			{liveDef !== null ? (
-				<CardSprite iid={sourceCard} size="micro" detailOnHover={false} />
+			{source.live ? (
+				<CardSprite iid={source.iid} size="micro" detailOnHover={false} />
 			) : (
-				<CardFace def={def} size="micro" />
+				<CardFace def={source.def} size="micro" />
 			)}
-			<span className="source-card-name">{cardName(def)}</span>
+			<span className="source-card-name">{cardName(source.def)}</span>
 		</span>
+	)
+}
+
+/** A choice about a card's effect: that card, big, beside its options. With
+ *  `onCard` the card is itself the answer (a CONFIRM's yes). */
+function BesideCard({
+	choice,
+	onCard,
+	children,
+}: {
+	choice: PendingChoice
+	onCard?: () => void
+	children: ReactNode
+}) {
+	const source = useSource(choice)
+	return (
+		<div className="choice-beside">
+			{source !== null && (
+				<div className="choice-beside-card">
+					{source.live ? (
+						<CardSprite
+							iid={source.iid}
+							size="board"
+							detailOnHover={false}
+							onClick={onCard}
+						/>
+					) : (
+						<CardFace def={source.def} size="board" onClick={onCard} />
+					)}
+				</div>
+			)}
+			<div className="choice-beside-body">{children}</div>
+		</div>
+	)
+}
+
+const SWIPE_PX = 24
+
+/** The window every choice opens in. It tucks away to a slim bar so you can
+ *  look at the table: the button, a swipe down on its top strip, or T; the
+ *  same (swiping up) brings it back. What was picked stays picked. With
+ *  `live`, its picks are made on the table too, so the bar keeps the buttons. */
+function ChoiceWindow({
+	label,
+	live = false,
+	fromHand = false,
+	children,
+}: {
+	label?: string
+	live?: boolean
+	/** hand cards are on offer: the bar keeps clear of the raised hand */
+	fromHand?: boolean
+	children: ReactNode
+}) {
+	const [tucked, setTucked] = useState(false)
+	const from = useRef<number | null>(null)
+	const swiped = useRef(false)
+	useShortcut('t', () => setTucked(!tucked))
+	const down = (e: PointerEvent) => {
+		from.current = e.clientY
+		swiped.current = false
+	}
+	const move = (e: PointerEvent) => {
+		if (from.current === null) return
+		const dy = e.clientY - from.current
+		if (Math.abs(dy) < SWIPE_PX) return
+		from.current = null
+		swiped.current = true
+		setTucked(dy > 0)
+	}
+	return (
+		<section
+			className={`panel choice-panel${tucked ? ' choice-tucked' : ''}${live ? ' choice-live' : ''}${fromHand ? ' choice-from-hand' : ''}`}
+			aria-label={label}
+		>
+			<div
+				className="choice-strip"
+				onPointerDown={down}
+				onPointerMove={move}
+				onPointerUp={() => (from.current = null)}
+				onPointerCancel={() => (from.current = null)}
+				onPointerLeave={() => (from.current = null)}
+			>
+				<button
+					type="button"
+					className="btn choice-tuck"
+					aria-expanded={!tucked}
+					onClick={() => {
+						// the click that ends a swipe is not a second toggle
+						if (swiped.current) swiped.current = false
+						else setTucked(!tucked)
+					}}
+				>
+					{tucked ? '▴ Back to the choice' : '▾ See the table'}
+				</button>
+			</div>
+			{children}
+		</section>
 	)
 }
 
@@ -81,11 +191,14 @@ function ChoiceHeader({
 	choice,
 	extra,
 	sourceLabel,
+	source = true,
 }: {
 	choice: PendingChoice
 	extra?: ReactNode
 	/** words before the source card ("Triggered by") */
 	sourceLabel?: string
+	/** false when the source card already lies beside the options */
+	source?: boolean
 }) {
 	return (
 		<div className="choice-head">
@@ -93,12 +206,8 @@ function ChoiceHeader({
 				<strong>
 					<OpText text={choice.prompt} plain />
 				</strong>
-				<span className="muted">for {seatLabel(choice.seat)}</span>
-				<SourceCard
-					sourceCard={choice.sourceCard}
-					sourceDef={choice.sourceDef}
-					label={sourceLabel}
-				/>
+				<span className="muted choice-for">for {seatLabel(choice.seat)}</span>
+				{source && <SourceCard choice={choice} label={sourceLabel} />}
 			</div>
 			{extra !== undefined && <div className="choice-extra">{extra}</div>}
 		</div>
@@ -140,14 +249,16 @@ export function ChoicePanel() {
 				>
 					Pass device — I&apos;m {seatLabel(choice.seat)}
 				</button>
-				<SourceCard
-					sourceCard={choice.sourceCard}
-					sourceDef={choice.sourceDef}
-				/>
+				<SourceCard choice={choice} />
 			</section>
 		)
 	}
 
+	// keyed: the next choice starts fresh (open, nothing half-picked)
+	return <ChoiceBody key={choice.id} choice={choice} />
+}
+
+function ChoiceBody({ choice }: { choice: PendingChoice }) {
 	switch (choice.k) {
 		case 'CONFIRM':
 			return <ConfirmChoice choice={choice} />
@@ -185,28 +296,34 @@ function ConfirmChoice({
 }: {
 	choice: Extract<PendingChoice, { k: 'CONFIRM' }>
 }) {
+	const yes = () => confirmChoice(true)
 	return (
-		<section className="panel choice-panel">
-			<ChoiceHeader choice={choice} />
-			<div className="choice-actions">
-				<button
-					type="button"
-					className="btn btn-primary"
-					onClick={() => confirmChoice(true)}
-				>
-					Confirm
-				</button>
-				<button
-					type="button"
-					className="btn"
-					onClick={() => confirmChoice(false)}
-				>
-					Cancel / decline
-				</button>
-			</div>
-		</section>
+		<ChoiceWindow>
+			<ChoiceHeader choice={choice} source={false} />
+			<BesideCard choice={choice} onCard={yes}>
+				<div className="choice-options">
+					<button type="button" className="btn btn-primary" onClick={yes}>
+						Yes
+					</button>
+					<button
+						type="button"
+						className="btn"
+						onClick={() => confirmChoice(false)}
+					>
+						No
+					</button>
+				</div>
+			</BesideCard>
+		</ChoiceWindow>
 	)
 }
+
+/** The decks an option can stand for (ARRANGE_DECK's "which deck?"). */
+const OPTION_DECK: Readonly<Record<string, { zone: ZoneRef; label: string }>> =
+	{
+		LOCATION: { zone: { k: 'LOCATION_DECK' }, label: 'Location deck' },
+		ENCOUNTER: { zone: { k: 'ENCOUNTER_DECK' }, label: 'Encounter deck' },
+	}
 
 function ChooseOptionChoice({
 	choice,
@@ -216,34 +333,86 @@ function ChooseOptionChoice({
 	const byCard = operationOptions(choice.options)
 	if (byCard !== null)
 		return (
-			<section className="panel choice-panel">
+			<ChoiceWindow>
 				<ChoiceHeader choice={choice} />
 				<OperationOptions byCard={byCard} seat={choice.seat} size="hand" />
-			</section>
+			</ChoiceWindow>
+		)
+	if (choice.options.every((o) => OPTION_DECK[o.key] !== undefined))
+		return (
+			<ChoiceWindow>
+				<ChoiceHeader choice={choice} />
+				<div className="pile-picks">
+					{choice.options.map((o) => (
+						<PilePick
+							key={o.key}
+							zone={OPTION_DECK[o.key]!.zone}
+							label={OPTION_DECK[o.key]!.label}
+							onClick={() => confirmChoice({ key: o.key })}
+						/>
+					))}
+				</div>
+			</ChoiceWindow>
 		)
 	return (
-		<section className="panel choice-panel">
-			<ChoiceHeader choice={choice} />
-			<div className="choice-options">
-				{choice.options.map((opt: ChoiceOption) => (
-					<button
-						key={opt.key}
-						type="button"
-						className={`btn option-row${opt.enabled ? '' : ' option-disabled'}`}
-						disabled={!opt.enabled}
-						title={opt.enabled ? undefined : opt.reason}
-						onClick={() => confirmChoice({ key: opt.key })}
-					>
-						<span>
+		<ChoiceWindow>
+			<ChoiceHeader choice={choice} source={false} />
+			<BesideCard choice={choice}>
+				<div className="choice-options">
+					{choice.options.map((opt: ChoiceOption) => (
+						<button
+							key={opt.key}
+							type="button"
+							className={`option-row${opt.enabled ? '' : ' option-disabled'}`}
+							disabled={!opt.enabled}
+							title={opt.enabled ? undefined : opt.reason}
+							onClick={() => confirmChoice({ key: opt.key })}
+						>
 							<OpText text={opt.label} plain />
-						</span>
-						{!opt.enabled && opt.reason !== undefined && (
-							<span className="muted small"> — {opt.reason}</span>
-						)}
-					</button>
-				))}
-			</div>
-		</section>
+							{!opt.enabled && opt.reason !== undefined && (
+								<span className="muted small"> — {opt.reason}</span>
+							)}
+						</button>
+					))}
+				</div>
+			</BesideCard>
+		</ChoiceWindow>
+	)
+}
+
+/** A deck or pile as the thing to tap: its back with the count, or (`faceUp`)
+ *  the card on top of it. */
+function PilePick({
+	zone,
+	label,
+	faceUp = false,
+	picked = false,
+	onClick,
+}: {
+	zone: ZoneRef
+	label: string
+	faceUp?: boolean
+	picked?: boolean
+	onClick: () => void
+}) {
+	const projected = useProjected()
+	const iids = projected?.zones[zoneKey(zone)] ?? []
+	const top = useDefForIid(faceUp ? (iids.at(-1) ?? null) : null)
+	return (
+		<button
+			type="button"
+			className={`pile-pick${picked ? ' pile-picked' : ''}`}
+			onClick={onClick}
+		>
+			{top !== null ? (
+				<CardFace def={top} size="board" />
+			) : (
+				<span className={`pile-back${iids.length === 0 ? ' pile-empty' : ''}`}>
+					<DeckBack count={iids.length} />
+				</span>
+			)}
+			<span className="pile-pick-label">{label}</span>
+		</button>
 	)
 }
 
@@ -299,9 +468,12 @@ function ChooseCardsChoice({
 	}
 
 	return (
-		<section
-			className="panel choice-panel"
-			aria-label={withCardNames(choice.prompt)}
+		<ChoiceWindow
+			live
+			fromHand={candidates.some(
+				(iid) => projected.cards[iid]?.zone.k === 'HAND',
+			)}
+			label={withCardNames(choice.prompt)}
 		>
 			<ChoiceHeader
 				choice={choice}
@@ -355,7 +527,7 @@ function ChooseCardsChoice({
 					Clear
 				</button>
 			</div>
-		</section>
+		</ChoiceWindow>
 	)
 }
 
@@ -544,7 +716,7 @@ function ChooseLocationChoice({
 	const skip = choice.candidates.includes(SKIP_CONTROL)
 
 	return (
-		<section className="panel choice-panel">
+		<ChoiceWindow live>
 			<ChoiceHeader choice={choice} />
 			<LocationPicker
 				offered={choice.candidates.filter((iid) => iid !== SKIP_CONTROL)}
@@ -570,7 +742,7 @@ function ChooseLocationChoice({
 					</button>
 				)}
 			</div>
-		</section>
+		</ChoiceWindow>
 	)
 }
 
@@ -678,27 +850,38 @@ function LocationLabel({ iid }: { iid: CardInstanceId }) {
 	return <span className="small">{cardName(def) ?? iid}</span>
 }
 
+/** Which suit: each one as it lies in the Market. Its deck and its face-up
+ *  card both stand for the suit. */
 function ChooseSuitChoice({
 	choice,
 }: {
 	choice: Extract<PendingChoice, { k: 'CHOOSE_SUIT' }>
 }) {
+	const projected = useProjected()
 	return (
-		<section className="panel choice-panel">
+		<ChoiceWindow>
 			<ChoiceHeader choice={choice} />
-			<div className="choice-options">
-				{choice.suits.map((suit: MarketSuit) => (
-					<button
-						key={suit}
-						type="button"
-						className="btn"
-						onClick={() => confirmChoice(suit)}
-					>
-						{suit}
-					</button>
-				))}
+			<div className="candidate-row candidate-market">
+				{choice.suits.map((suit: MarketSuit) => {
+					const pick = () => confirmChoice(suit)
+					const offers =
+						projected?.zones[zoneKey({ k: 'MARKET_OFFER', suit })] ?? []
+					return (
+						<MarketSlot
+							key={suit}
+							suit={suit}
+							deckPick={{ selected: false, whole: true, onClick: pick }}
+						>
+							{offers.map((iid) => (
+								<div key={iid} className="candidate-tile">
+									<CardSprite iid={iid} size="board" onClick={pick} />
+								</div>
+							))}
+						</MarketSlot>
+					)
+				})}
 			</div>
-		</section>
+		</ChoiceWindow>
 	)
 }
 
@@ -708,45 +891,62 @@ function ChooseTraitChoice({
 	choice: Extract<PendingChoice, { k: 'CHOOSE_TRAIT' }>
 }) {
 	return (
-		<section className="panel choice-panel">
-			<ChoiceHeader choice={choice} />
-			<div className="choice-options">
-				{choice.traits.map((trait: TraitId) => (
-					<button
-						key={trait}
-						type="button"
-						className="btn"
-						onClick={() => confirmChoice(trait)}
-					>
-						{trait}
-					</button>
-				))}
-			</div>
-		</section>
+		<ChoiceWindow>
+			<ChoiceHeader choice={choice} source={false} />
+			<BesideCard choice={choice}>
+				<TraitPicks traits={choice.traits} />
+			</BesideCard>
+		</ChoiceWindow>
 	)
 }
 
+function TraitPicks({ traits }: { traits: readonly TraitId[] }) {
+	return (
+		<div className="choice-tiles">
+			{traits.map((trait) => (
+				<button
+					key={trait}
+					type="button"
+					className="choice-tile"
+					onClick={() => confirmChoice(trait)}
+				>
+					{trait.replace(/_/g, ' ')}
+				</button>
+			))}
+		</div>
+	)
+}
+
+/** Which specialty: your own track bars, tapped. */
 function ChooseSpecialtyChoice({
 	choice,
 }: {
 	choice: Extract<PendingChoice, { k: 'CHOOSE_SPECIALTY' }>
 }) {
+	const pl = useProjected()?.players[choice.seat]
 	return (
-		<section className="panel choice-panel">
-			<ChoiceHeader choice={choice} />
-			<div className="choice-options">
-				{choice.specialties.map((s: SpecialtyId) => (
-					<button
-						key={s}
-						type="button"
-						className={`btn specialty-btn specialty-${s.toLowerCase()}`}
-						onClick={() => confirmChoice(s)}
-					>
-						{s}
-					</button>
-				))}
-			</div>
-		</section>
+		<ChoiceWindow>
+			<ChoiceHeader choice={choice} source={false} />
+			<BesideCard choice={choice}>
+				<div className="choice-options">
+					{choice.specialties.map((s: SpecialtyId) => (
+						<button
+							key={s}
+							type="button"
+							className="track-pick"
+							aria-label={s}
+							onClick={() => confirmChoice(s)}
+						>
+							<SpecialtyBar
+								specialty={s}
+								position={pl?.specialties[s] ?? 0}
+								multipliers={pl?.tracks[s] ?? []}
+							/>
+						</button>
+					))}
+				</div>
+			</BesideCard>
+		</ChoiceWindow>
 	)
 }
 
@@ -762,37 +962,54 @@ function ChooseDestinationChoice({
 		else useGameStore.setState({ destinationDefault: null })
 		confirmChoice(opt)
 	}
+	const { seat } = choice
 	return (
-		<section className="panel choice-panel">
+		<ChoiceWindow>
 			<ChoiceHeader choice={choice} />
 			<div className="choice-dest">
 				<div className="dest-card">
 					<CardSprite iid={choice.card} size="board" detailOnHover={false} />
 				</div>
-				<div className="dest-options">
-					{choice.options.map((opt) => (
-						<button
-							key={opt}
-							type="button"
-							className={`btn btn-primary dest-btn${destinationDefault === opt ? ' dest-default' : ''}`}
-							onClick={() => pick(opt)}
-						>
-							{opt === 'DECK_TOP' ? 'Top of deck' : 'Discard pile'}
-						</button>
-					))}
-					<label className="dest-remember">
-						<input
-							type="checkbox"
-							checked={remember}
-							onChange={(e) => setRemember(e.target.checked)}
-						/>
-						Remember decision
-					</label>
+				<span className="dest-arrow" aria-hidden="true">
+					▸
+				</span>
+				<div className="pile-picks">
+					{choice.options.map((opt) =>
+						opt === 'DECK_TOP' ? (
+							<PilePick
+								key={opt}
+								zone={{ k: 'DRAW', seat }}
+								label="Top of deck"
+								picked={destinationDefault === opt}
+								onClick={() => pick(opt)}
+							/>
+						) : (
+							<PilePick
+								key={opt}
+								zone={{ k: 'DISCARD', seat }}
+								label="Discard pile"
+								faceUp
+								picked={destinationDefault === opt}
+								onClick={() => pick(opt)}
+							/>
+						),
+					)}
 				</div>
 			</div>
-		</section>
+			<label className="dest-remember">
+				<input
+					type="checkbox"
+					checked={remember}
+					onChange={(e) => setRemember(e.target.checked)}
+				/>
+				Remember decision
+			</label>
+		</ChoiceWindow>
 	)
 }
+
+/** Up to this many amounts are laid out to tap; more get a stepper. */
+const AMOUNT_TILES = 12
 
 function ChooseAmountChoice({
 	choice,
@@ -800,43 +1017,57 @@ function ChooseAmountChoice({
 	choice: Extract<PendingChoice, { k: 'CHOOSE_AMOUNT' }>
 }) {
 	const [value, setValue] = useState(choice.min)
+	const { min, max } = choice
+	const step = (to: number) => setValue(Math.min(max, Math.max(min, to)))
 	return (
-		<section className="panel choice-panel">
-			<ChoiceHeader
-				choice={choice}
-				extra={
-					<span className="choice-count muted">
-						{choice.min}..{choice.max}
-					</span>
-				}
-			/>
-			<div className="choice-actions amount-row">
-				<button
-					type="button"
-					className="btn"
-					onClick={() => setValue(Math.max(choice.min, value - 1))}
-					aria-label="decrease"
-				>
-					−
-				</button>
-				<strong className="amount-value">{value}</strong>
-				<button
-					type="button"
-					className="btn"
-					onClick={() => setValue(Math.min(choice.max, value + 1))}
-					aria-label="increase"
-				>
-					+
-				</button>
-				<button
-					type="button"
-					className="btn btn-primary"
-					onClick={() => confirmChoice(value)}
-				>
-					Confirm {value}
-				</button>
-			</div>
-		</section>
+		<ChoiceWindow>
+			<ChoiceHeader choice={choice} source={false} />
+			<BesideCard choice={choice}>
+				{max - min < AMOUNT_TILES ? (
+					<div className="choice-tiles">
+						{Array.from({ length: max - min + 1 }, (_, i) => min + i).map(
+							(n) => (
+								<button
+									key={n}
+									type="button"
+									className="choice-tile amount-tile"
+									onClick={() => confirmChoice(n)}
+								>
+									{n}
+								</button>
+							),
+						)}
+					</div>
+				) : (
+					<div className="choice-actions amount-row">
+						<button
+							type="button"
+							className="btn"
+							onClick={() => step(value - 1)}
+							aria-label="decrease"
+						>
+							−
+						</button>
+						<strong className="amount-value">{value}</strong>
+						<button
+							type="button"
+							className="btn"
+							onClick={() => step(value + 1)}
+							aria-label="increase"
+						>
+							+
+						</button>
+						<button
+							type="button"
+							className="btn btn-primary"
+							onClick={() => confirmChoice(value)}
+						>
+							Confirm {value}
+						</button>
+					</div>
+				)}
+			</BesideCard>
+		</ChoiceWindow>
 	)
 }
 
@@ -844,97 +1075,149 @@ function ChooseAmountChoice({
 // ordering / reactions
 // ---------------------------------------------------------------------------
 
-function OrderList<T>({
-	order,
-	move,
-	render,
-	ariaPrefix,
+/** The printed wording of one of a card's operations, or our own when the
+ *  printed text can't be matched. */
+function useOpText(ref: OperationRef): {
+	def: CardDef | null
+	text: string | null
+} {
+	const def = useDefForIid(ref.card)
+	const op = def?.operations[ref.opIndex]
+	const stcc = def === null ? null : stccCard(def)
+	const printed =
+		def === null || stcc === null
+			? null
+			: printedOpFor(printedOps(stcc.text), def.operations, ref.opIndex)
+	return {
+		def,
+		text: printed?.text ?? (op === undefined ? null : describeOperation(op)),
+	}
+}
+
+/** Put things in order by tapping them: first tapped is first, tapping again
+ *  takes it back out, and the last one left falls into place by itself. */
+function useTapOrder(n: number) {
+	const [picked, setPicked] = useState<number[]>([])
+	const rest = Array.from({ length: n }, (_, i) => i).filter(
+		(i) => !picked.includes(i),
+	)
+	const order = rest.length === 1 ? [...picked, ...rest] : picked
+	return {
+		order,
+		done: order.length === n,
+		toggle: (i: number) =>
+			setPicked(
+				picked.includes(i) ? picked.filter((p) => p !== i) : [...picked, i],
+			),
+		clear: () => setPicked([]),
+	}
+}
+
+/** One card in a tap-to-order row, with its place in the order. */
+function OrderTile({
+	iid,
+	place,
+	text,
+	onClick,
 }: {
-	order: T[]
-	move: (up: boolean, index: number) => void
-	render: (item: T, index: number) => ReactNode
-	ariaPrefix: string
+	iid: CardInstanceId
+	/** 0 = not placed yet */
+	place: number
+	text?: string | null
+	onClick: () => void
 }) {
+	const def = useDefForIid(iid)
 	return (
-		<ol className="order-list">
-			{order.map((item, i) => (
-				<li key={ariaPrefix + i} className="order-row">
-					<span className="order-index">{i + 1}</span>
-					{render(item, i)}
-					<span className="order-actions">
-						<button
-							type="button"
-							className="btn micro"
-							disabled={i === 0}
-							onClick={() => move(true, i)}
-							aria-label="move up"
-						>
-							↑
-						</button>
-						<button
-							type="button"
-							className="btn micro"
-							disabled={i === order.length - 1}
-							onClick={() => move(false, i)}
-							aria-label="move down"
-						>
-							↓
-						</button>
-					</span>
-				</li>
-			))}
-		</ol>
+		<div className={`order-tile${place > 0 ? ' order-placed' : ''}`}>
+			<CardSprite
+				iid={iid}
+				size="board"
+				selected={place > 0}
+				detailOnHover={false}
+				onClick={onClick}
+			/>
+			{place > 0 && <span className="order-place">{place}</span>}
+			<strong className="order-tile-name">{cardName(def) ?? iid}</strong>
+			{text !== null && text !== undefined && (
+				<p className="order-tile-text">
+					<OpText text={text} plain />
+				</p>
+			)}
+		</div>
 	)
 }
 
-function OpName({ ref }: { ref: OperationRef }) {
-	const def = useDefForIid(ref.card)
-	const op = def?.operations[ref.opIndex]
+function OrderOpTile({
+	opRef,
+	place,
+	onClick,
+}: {
+	opRef: OperationRef
+	place: number
+	onClick: () => void
+}) {
+	const { text } = useOpText(opRef)
 	return (
-		<span className="op-name">
-			<strong>{cardName(def) ?? ref.card}</strong>
-			{op !== undefined && (
-				<span className="muted small">
-					{' '}
-					— <OpText text={describeOperation(op)} plain />
-				</span>
-			)}
-		</span>
+		<OrderTile iid={opRef.card} place={place} text={text} onClick={onClick} />
 	)
 }
+
+function OrderActions({
+	tap,
+	confirm,
+	keep,
+}: {
+	tap: ReturnType<typeof useTapOrder>
+	confirm: () => void
+	keep: () => void
+}) {
+	return (
+		<div className="choice-actions">
+			<button
+				type="button"
+				className="btn btn-primary"
+				disabled={!tap.done}
+				onClick={confirm}
+			>
+				Confirm order
+			</button>
+			<button type="button" className="btn" onClick={keep}>
+				Any order
+			</button>
+			<button type="button" className="btn" onClick={tap.clear}>
+				Clear
+			</button>
+		</div>
+	)
+}
+
+const TAP_ORDER = <span className="choice-count">Tap them in order</span>
 
 function OrderOperationsChoice({
 	choice,
 }: {
 	choice: Extract<PendingChoice, { k: 'ORDER_OPERATIONS' }>
 }) {
-	const [order, move] = useOrderState<OperationRef>(choice.pending)
+	const tap = useTapOrder(choice.pending.length)
 	return (
-		<section className="panel choice-panel">
-			<ChoiceHeader choice={choice} />
-			<OrderList
-				order={order}
-				move={move}
-				ariaPrefix="op"
-				render={(ref) => <OpName ref={ref} />}
-			/>
-			<div className="choice-actions">
-				<button
-					type="button"
-					className="btn btn-primary"
-					onClick={() => confirmChoice(order)}
-				>
-					Resolve in this order
-				</button>
-				<button
-					type="button"
-					className="btn"
-					onClick={() => confirmChoice(choice.pending)}
-				>
-					Auto (current order)
-				</button>
+		<ChoiceWindow>
+			<ChoiceHeader choice={choice} extra={TAP_ORDER} />
+			<div className="order-tiles">
+				{choice.pending.map((ref, i) => (
+					<OrderOpTile
+						key={i}
+						opRef={ref}
+						place={tap.order.indexOf(i) + 1}
+						onClick={() => tap.toggle(i)}
+					/>
+				))}
 			</div>
-		</section>
+			<OrderActions
+				tap={tap}
+				confirm={() => confirmChoice(tap.order.map((i) => choice.pending[i]!))}
+				keep={() => confirmChoice(choice.pending)}
+			/>
+		</ChoiceWindow>
 	)
 }
 
@@ -958,7 +1241,7 @@ function OptionalTriggersChoice({
 	}
 	const several = choice.offered.length > 1
 	return (
-		<section className="panel choice-panel">
+		<ChoiceWindow>
 			<ChoiceHeader choice={choice} sourceLabel="Triggered by" />
 			<ul className="reaction-list">
 				{choice.offered.map((ref) => (
@@ -993,7 +1276,7 @@ function OptionalTriggersChoice({
 					The reactions you pick resolve in the order you pick them.
 				</p>
 			)}
-		</section>
+		</ChoiceWindow>
 	)
 }
 
@@ -1012,15 +1295,7 @@ function ReactionRow({
 	showOrder: boolean
 	onToggle: () => void
 }) {
-	const def = useDefForIid(opRef.card)
-	const op = def?.operations[opRef.opIndex]
-	const stcc = def === null ? null : stccCard(def)
-	const printed =
-		def === null || stcc === null
-			? null
-			: printedOpFor(printedOps(stcc.text), def.operations, opRef.opIndex)
-	const text =
-		printed?.text ?? (op === undefined ? null : describeOperation(op))
+	const { def, text } = useOpText(opRef)
 	const setHoverIid = useGameStore((s) => s.setHoverIid)
 	const picked = order > 0
 	return (
@@ -1035,7 +1310,8 @@ function ReactionRow({
 		>
 			<CardSprite
 				iid={opRef.card}
-				size="micro"
+				size="board"
+				selected={picked}
 				detailOnHover={false}
 				hoverable={false}
 			/>
@@ -1065,7 +1341,7 @@ function ChooseWitnessChoice({
 	choice: Extract<PendingChoice, { k: 'CHOOSE_WITNESS' }>
 }) {
 	return (
-		<section className="panel choice-panel">
+		<ChoiceWindow>
 			<ChoiceHeader choice={choice} />
 			<div className="witness-sets">
 				{choice.sets.map((set, si) => (
@@ -1078,6 +1354,7 @@ function ChooseWitnessChoice({
 									iid={iid}
 									size="board"
 									detailOnHover={false}
+									onClick={() => confirmChoice(set)}
 								/>
 							))}
 						</div>
@@ -1091,7 +1368,7 @@ function ChooseWitnessChoice({
 					</div>
 				))}
 			</div>
-		</section>
+		</ChoiceWindow>
 	)
 }
 
@@ -1101,21 +1378,15 @@ function ChooseWildcardChoice({
 	choice: Extract<PendingChoice, { k: 'CHOOSE_WILDCARD_AS' }>
 }) {
 	return (
-		<section className="panel choice-panel">
+		<ChoiceWindow>
 			<ChoiceHeader choice={choice} />
-			<div className="choice-options">
-				{choice.traits.map((trait) => (
-					<button
-						key={trait}
-						type="button"
-						className="btn btn-primary"
-						onClick={() => confirmChoice(trait)}
-					>
-						Treat as {trait}
-					</button>
-				))}
+			<div className="choice-dest">
+				<div className="dest-card">
+					<CardSprite iid={choice.card} size="board" detailOnHover={false} />
+				</div>
+				<TraitPicks traits={choice.traits} />
 			</div>
-		</section>
+		</ChoiceWindow>
 	)
 }
 
@@ -1124,58 +1395,25 @@ function OrderCardsChoice({
 }: {
 	choice: Extract<PendingChoice, { k: 'ORDER_CARDS' }>
 }) {
-	const [order, move] = useOrderState<CardInstanceId>(choice.cards)
+	const tap = useTapOrder(choice.cards.length)
 	return (
-		<section className="panel choice-panel">
-			<ChoiceHeader choice={choice} />
-			<OrderList
-				order={order}
-				move={move}
-				ariaPrefix="card"
-				render={(iid) => <OrderCardLine iid={iid} />}
-			/>
-			<div className="choice-actions">
-				<button
-					type="button"
-					className="btn btn-primary"
-					onClick={() => confirmChoice(order)}
-				>
-					Confirm order
-				</button>
+		<ChoiceWindow>
+			<ChoiceHeader choice={choice} extra={TAP_ORDER} />
+			<div className="order-tiles">
+				{choice.cards.map((iid, i) => (
+					<OrderTile
+						key={iid}
+						iid={iid}
+						place={tap.order.indexOf(i) + 1}
+						onClick={() => tap.toggle(i)}
+					/>
+				))}
 			</div>
-		</section>
+			<OrderActions
+				tap={tap}
+				confirm={() => confirmChoice(tap.order.map((i) => choice.cards[i]!))}
+				keep={() => confirmChoice(choice.cards)}
+			/>
+		</ChoiceWindow>
 	)
-}
-
-function OrderCardLine({ iid }: { iid: CardInstanceId }) {
-	const def = useDefForIid(iid)
-	return (
-		<span className="op-name">
-			<span className="op-card-micro">
-				<CardSprite iid={iid} size="micro" detailOnHover={false} />
-			</span>
-			<strong>{cardName(def) ?? iid}</strong>
-		</span>
-	)
-}
-
-// Shared state for ordering choices (array + up/down mover + setter). Also
-//
-export function useOrderState<T>(
-	initial: T[],
-): [T[], (up: boolean, index: number) => void, (list: T[]) => void] {
-	const [order, setOrder] = useState<T[]>(initial)
-	const move = (up: boolean, index: number) => {
-		setOrder((prev) => {
-			const target = up ? index - 1 : index + 1
-			if (target < 0 || target >= prev.length) return prev
-			const next = [...prev]
-			const item = next[index]
-			if (item === undefined) return prev
-			next.splice(index, 1)
-			next.splice(target, 0, item)
-			return next
-		})
-	}
-	return [order, move, setOrder]
 }

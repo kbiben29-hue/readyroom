@@ -123,17 +123,18 @@ One component per `PendingChoice` variant (`docs/state-machine.md` §4). Contrac
 - **Operations:** a choice whose options are one card's operations ("resolve which play
   operation?" on a free play, "duplicate which operation?") shows that card with each printed
   operation as a clickable block, with the card detail's "does nothing right now" warning.
-- `CHOOSE_DESTINATION` (gain/scan placement): **[Top of deck]** stacked above
-  **[Discard pile]**, beside the gained card shown large. This one fires constantly, so it is one
+- `CHOOSE_DESTINATION` (gain/scan placement): the gained card beside your Draw deck (**Top of
+  deck**) and **Discard pile**; tapping a pile places it. This one fires constantly, so it is one
   click; a single **Remember decision** checkbox keeps the pick as the highlighted default for
   the rest of the game.
 - `OPTIONAL_TRIGGERS`: a list of reaction cards, each row the card and its printed operation,
-  toggled by **[Use]** (numbered in pick order when several are offered), then **[Use selected]** /
+  toggled by tapping it (numbered in pick order when several are offered), then **[Use selected]** /
   **[Skip all]**. The triggering card heads the dialog, face up even when it went onto the deck top,
   as long as both players know it. Highlight the card on the board as you hover.
-- `ORDER_OPERATIONS`: drag-to-order list, plus a **[Resolve in this order]** confirm. Offer
-  **[Auto — no meaningful choice]** when the engine can prove order-independence (all pending
-  operations are non-interacting), which will be the common case.
+- `ORDER_OPERATIONS` / `ORDER_CARDS`: tap the cards in the order you want, then **[Confirm order]**;
+  **[Any order]** keeps them as they are.
+- **The table stays reachable:** every choice can be tucked away to a slim bar and brought back
+  (`docs/ui-lcars.md` §7 has this and the treatment of the other kinds).
 
 ## 5. Information the player must always be able to reach
 

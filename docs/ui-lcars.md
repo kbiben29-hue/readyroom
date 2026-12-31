@@ -147,9 +147,9 @@ What the layout follows:
   session nav, counters, status) cost 210px of an 840px screen. The end conditions appear in it only
   when they are close — the Burn at ≤2 Incidents, Resolution once triggered — and the House AI's
   status sits in it as a short segment (the full sentence for screen readers).
-- **The menu is an LCARS side panel** (`console/MenuPanel.tsx`), four groups of blocks: _This turn_
+- **The menu is an LCARS side panel** (`console/MenuPanel.tsx`), five groups of blocks: _This turn_
   (Orders, Log, AI moves), _Look up_ (Rules, Card list, Shorthand, Deck review), _View_ (Card text,
-  Fullscreen, and Reveal all in dev builds) and _Game_ (Replay, Settings, New game; online,
+  Fullscreen, and Reveal all in dev builds), _Sound_ (on or off, the bridge ambience, volume) and _Game_ (Replay, Settings, New game; online,
   Previously on… and Back to Hails). A door closes the menu and opens its panel; a switch flips in
   place. It is mounted outside the fitted canvas, so its blocks stay finger-sized on a phone. The
   side panels sit above a waiting choice, so you can look a rule up before answering.
@@ -358,6 +358,16 @@ makes it mean something.
 The Incident deck also carries its own warning colour at ≤2 (`todo/14` §3) — a module-level
 warning, distinct from the frame-level alarm.
 
+## 8.1 Sound
+
+- `sound.ts` plays one file per moment from `sounds/` (names in its README); `gameSounds.ts` says which
+  move earns which. Every button and card press that made no sound of its own gets a soft tap.
+- **The bridge hums under a game** (`ambience.ts`, synthesized, no files): engines, vents, computer
+  chirps and now and then a far comm voice with no words in it. At Red Alert (the same condition as
+  the frame, §8) it crossfades to a quieter, tenser bed. The theme belongs to the main menu only.
+- Ambience stays under the effects, stops with the page hidden, and has its own switch. A file named
+  `bridge` or `redAlert` in `sounds/` replaces that bed.
+
 ## 9. Accessibility
 
 - Candidates are real `<button>`s: Tab walks them, Enter selects, Esc declines — no roving
@@ -382,6 +392,6 @@ warning, distinct from the frame-level alarm.
 
 ## 11. Explicitly not in v1
 
-Sound, the LCARS boot sequence, 3D flips, and the
+The LCARS boot sequence, 3D flips, and the
 vertical rail (§4 — it lost to the board on width). `todo/14`
 §9 already defers these; the design does not secretly depend on any of them.

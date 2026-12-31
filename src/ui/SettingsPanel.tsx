@@ -114,8 +114,8 @@ function SoundControls() {
 	const sound = useSoundSettings()
 	return (
 		<>
-			<label className="layout-switch" title="Sound effects on or off">
-				<span className="nav-label">Sound effects</span>
+			<label className="layout-switch" title="Every sound the game makes">
+				<span className="nav-label">Sound</span>
 				<input
 					type="checkbox"
 					checked={sound.enabled}
@@ -123,7 +123,7 @@ function SoundControls() {
 						setSoundSettings({ enabled: e.target.checked })
 						if (e.target.checked) playCue('play')
 					}}
-					aria-label="Sound effects"
+					aria-label="Sound"
 				/>
 			</label>
 			<label className="layout-switch" title="The theme on the main menu">
@@ -136,7 +136,20 @@ function SoundControls() {
 					aria-label="Menu music"
 				/>
 			</label>
-			<label className="layout-switch" title="Sound effects volume">
+			<label
+				className="layout-switch"
+				title="Engines, computer chirps and comm voices under a game"
+			>
+				<span className="nav-label">Bridge ambience</span>
+				<input
+					type="checkbox"
+					checked={sound.ambience}
+					disabled={!sound.enabled}
+					onChange={(e) => setSoundSettings({ ambience: e.target.checked })}
+					aria-label="Bridge ambience"
+				/>
+			</label>
+			<label className="layout-switch" title="How loud everything is">
 				<span className="nav-label">Volume</span>
 				<input
 					type="range"

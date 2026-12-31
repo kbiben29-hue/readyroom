@@ -8,6 +8,7 @@ import { act } from 'react'
 import type { SetupConfig } from '../../engine/setup'
 import { zoneKey } from '../../engine/state'
 import App from '../App'
+import { SOUND_KEY, type SoundSettings } from '../sound'
 import { useGameStore } from '../store'
 import { useConsoleUi } from './consoleUi'
 import { HOLD_MS } from '../look'
@@ -261,6 +262,8 @@ describe('console across the table', () => {
 			'Deck review',
 			'Card text',
 			'Reveal all',
+			'Sound',
+			'Ambience',
 			'Replay',
 			'Settings',
 			'New game',
@@ -282,6 +285,23 @@ describe('console across the table', () => {
 		press(host, '.menu-item', 'Log')
 		expect(host.querySelector('.menu-drawer')).toBeNull()
 		expect(host.querySelector('.log-drawer')).not.toBeNull()
+	})
+
+	it('sound sits in the menu: on or off, the ambience, how loud', () => {
+		const host = renderGame()
+		const stored = () =>
+			JSON.parse(localStorage.getItem(SOUND_KEY)!) as SoundSettings
+		press(host, 'button', 'Menu')
+		press(host, '.menu-item', 'Ambience')
+		expect(stored()).toMatchObject({ enabled: true, ambience: false })
+		press(host, '.menu-item', 'Ambience')
+		press(host, '.menu-item', 'Sound')
+		expect(stored()).toMatchObject({ enabled: false, ambience: true })
+		const slider = host.querySelector<HTMLInputElement>('.menu-volume input')!
+		expect(slider.disabled).toBe(true)
+		press(host, '.menu-item', 'Sound')
+		expect(slider.disabled).toBe(false)
+		expect(host.querySelector('.menu-drawer')).not.toBeNull()
 	})
 
 	it('O opens the orders, also from inside the menu', () => {

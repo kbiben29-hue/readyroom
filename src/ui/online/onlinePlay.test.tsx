@@ -254,6 +254,8 @@ describe('online play on the console', () => {
 			'Shorthand',
 			'Deck review',
 			'Card text',
+			'Sound',
+			'Ambience',
 			'Previously on…',
 			'Settings',
 			'Back to Hails',

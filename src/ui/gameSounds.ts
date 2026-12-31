@@ -76,20 +76,25 @@ export function cueDispatch(
 	}
 }
 
-/** A soft key-tap for every button press that did not already sound a game
- *  cue (a Play button chirps instead). Install once at app start. */
+const PRESSABLE =
+	'button, [role="button"], [role="switch"], select, summary, a[href], input[type="checkbox"], input[type="radio"], [data-anchor^="card:"], [data-iid]'
+
+/** A soft key-tap for every button or card press that did not already sound a
+ *  game cue (a Play button chirps instead). Install once at app start.
+ *  It listens on the way down, because panels and cards keep their clicks to
+ *  themselves (stopPropagation), and sounds after the press has been handled. */
 export function installButtonClicks(): void {
 	if (typeof document === 'undefined') return
-	document.addEventListener('click', (e) => {
-		const t = e.target as Element | null
-		const btn = t?.closest?.(
-			'button, [role="button"], select, [data-anchor^="card:"], [data-iid]',
-		)
-		if (btn === null || btn === undefined) return
-		if ((btn as HTMLButtonElement).disabled) return
-		// React handlers ran first (bubbling reached the document last); a
-		// commit they made already played its own cue
-		if (cuedRecently()) return
-		playCue('click')
-	})
+	document.addEventListener(
+		'click',
+		(e) => {
+			const btn = (e.target as Element | null)?.closest?.(PRESSABLE)
+			if (btn === null || btn === undefined) return
+			if ((btn as HTMLButtonElement).disabled) return
+			setTimeout(() => {
+				if (!cuedRecently()) playCue('click')
+			})
+		},
+		true,
+	)
 }

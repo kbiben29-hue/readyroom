@@ -163,6 +163,9 @@
 .menu-view {
 	--c: var(--lilac);
 }
+.menu-sound {
+	--c: var(--sh-directive);
+}
 .menu-game {
 	--c: var(--sunflower);
 }
@@ -227,6 +230,19 @@
 	border-color: currentColor;
 	background: none;
 	color: inherit;
+}
+.menu-volume {
+	grid-column: span 2;
+	cursor: default;
+}
+.menu-volume input {
+	flex: 1;
+	min-width: 0;
+	height: 44px;
+	margin: 0;
+	accent-color: var(--ink);
+	/* a sideways drag moves the slider, never the panel */
+	touch-action: none;
 }
 /* no keyboard, no key hints */
 @media (hover: none) {

@@ -33,6 +33,7 @@ import { CardFlightLayer } from '../cardFlight'
 import { FlightLayer } from '../flight'
 import { seatLabel } from '../format'
 import { OnlineStrip } from '../online/OnlineStrip'
+import { setAmbience } from '../sound'
 import { useGameStore, useSession, useViewerSeat } from '../store'
 import { useConsoleUi } from './consoleUi'
 import { HandDock } from './HandDock'
@@ -57,6 +58,9 @@ export function ConsoleShell({ state }: { state: GameState }) {
 	// red alert when the Burn is one Incident away.
 	const incidentsLeft = state.zones['INCIDENT_DECK']?.length ?? 0
 	const alert = incidentsLeft <= 1 && state.result === null
+	// the bridge hums under the game, tenser at red alert (ambience.ts)
+	useEffect(() => setAmbience(alert ? 'redAlert' : 'bridge'), [alert])
+	useEffect(() => () => setAmbience(null), [])
 	return (
 		<>
 			<ConsoleFit>

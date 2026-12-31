@@ -1,7 +1,9 @@
 // Sound effects: one audio file per moment, in the top-level `sounds/` folder
 // (sounds/README.md lists the names). A file is matched by its name without
 // the extension, so `alert.mp3`, `alert.wav` or `alert.m4a` all work; a moment
-// with no file is silent. The files are bundled at build time.
+// with no file is silent. The files are bundled at build time. The ambience
+// under a game is synthesized instead (ambience.ts), unless a file is named
+// for its bed (`bridge`, `redAlert`).
 //
 // Stored per device like the theme (enabled + volume), every storage access
 // guarded. Without an AudioContext (jsdom, old browsers) every cue is a no-op.
@@ -9,18 +11,33 @@
 // (or resumed) on the first pointer / key press.
 
 import { useSyncExternalStore } from 'react'
+import {
+	BED_LEVEL,
+	fadeOut,
+	startBed,
+	type Bed,
+	type PlayingBed,
+} from './ambience'
 
 export const SOUND_KEY = 'ready-room.sound'
 
 export interface SoundSettings {
+	/** every sound the game makes */
 	enabled: boolean
 	/** the theme on the main menu */
 	music: boolean
+	/** the bridge humming under a game */
+	ambience: boolean
 	/** 0..1 */
 	volume: number
 }
 
-const DEFAULT: SoundSettings = { enabled: true, music: true, volume: 0.6 }
+const DEFAULT: SoundSettings = {
+	enabled: true,
+	music: true,
+	ambience: true,
+	volume: 0.6,
+}
 
 function readSettings(): SoundSettings {
 	try {
@@ -30,6 +47,7 @@ function readSettings(): SoundSettings {
 		return {
 			enabled: typeof v.enabled === 'boolean' ? v.enabled : DEFAULT.enabled,
 			music: typeof v.music === 'boolean' ? v.music : DEFAULT.music,
+			ambience: typeof v.ambience === 'boolean' ? v.ambience : DEFAULT.ambience,
 			volume:
 				typeof v.volume === 'number' && v.volume >= 0 && v.volume <= 1
 					? v.volume
@@ -51,7 +69,7 @@ export function setSoundSettings(next: Partial<SoundSettings>): void {
 		// private window: keep it for this session only
 	}
 	if (master !== null) master.gain.value = settings.volume
-	syncMusic()
+	sync()
 	for (const l of listeners) l()
 }
 
@@ -81,7 +99,10 @@ const FILES = import.meta.glob(
 
 function fileFor(cue: string): string | null {
 	for (const [path, url] of Object.entries(FILES)) {
-		const name = path.split('/').pop()!.replace(/\.[^.]+$/, '')
+		const name = path
+			.split('/')
+			.pop()!
+			.replace(/\.[^.]+$/, '')
 		if (name.toLowerCase() === cue.toLowerCase()) return url
 	}
 	return null
@@ -126,7 +147,7 @@ function ensure(): AudioContext | null {
 		master.gain.value = settings.volume
 		master.connect(ctx.destination)
 		for (const cue of CUE_NAMES) load(ctx, cue)
-		load(ctx, THEME, syncMusic)
+		load(ctx, THEME, sync)
 	} catch {
 		ctx = null
 		master = null
@@ -139,12 +160,24 @@ export function installSoundUnlock(): void {
 	if (typeof window === 'undefined') return
 	const unlock = () => {
 		const c = ensure()
-		if (c !== null && c.state === 'suspended')
-			void c.resume().then(syncMusic, () => undefined)
-		else syncMusic()
+		// (an iPhone also says 'interrupted', after a call)
+		if (c !== null && c.state !== 'running')
+			void c.resume().then(sync, () => undefined)
+		else sync()
 	}
 	window.addEventListener('pointerdown', unlock, { capture: true })
 	window.addEventListener('keydown', unlock, { capture: true })
+	// nothing hums on behind another app or tab
+	document.addEventListener('visibilitychange', () => {
+		if (ctx === null) return
+		if (document.hidden) void ctx.suspend().catch(() => undefined)
+		else void ctx.resume().then(sync, () => undefined)
+	})
+}
+
+function sync(): void {
+	syncMusic()
+	syncBed()
 }
 
 /** The live context, or null when sound is off / unavailable / still locked. */
@@ -152,8 +185,9 @@ function live(): { c: AudioContext; out: GainNode } | null {
 	if (!settings.enabled || settings.volume === 0) return null
 	const c = ensure()
 	if (c === null || master === null) return null
-	if (c.state === 'suspended') {
-		void c.resume()
+	if (c.state !== 'running') {
+		// (the House AI may move while the page is hidden: let that be silent)
+		if (!document.hidden) void c.resume().catch(() => undefined)
 		return null
 	}
 	return { c, out: master }
@@ -282,12 +316,9 @@ function syncMusic(): void {
 	if (!on) {
 		if (music !== null && ctx !== null) {
 			const { src, gain } = music
-			const t = ctx.currentTime
-			gain.gain.cancelScheduledValues(t)
-			gain.gain.setValueAtTime(gain.gain.value, t)
-			gain.gain.linearRampToValueAtTime(0, t + FADE_S)
+			fadeOut(ctx, gain.gain, FADE_S)
 			try {
-				src.stop(t + FADE_S + 0.05)
+				src.stop(ctx.currentTime + FADE_S + 0.05)
 			} catch {
 				// already stopped
 			}
@@ -324,6 +355,67 @@ function syncMusic(): void {
 export function setMenuMusic(on: boolean): void {
 	wantMusic = on
 	syncMusic()
+}
+
+// ---------------------------------------------------------------------------
+// The bridge under a game (ambience.ts)
+// ---------------------------------------------------------------------------
+
+const BED_FADE_S = 2
+let wantBed: Bed | null = null
+let bed: { name: Bed; playing: PlayingBed } | null = null
+
+function syncBed(): void {
+	const on = settings.enabled && settings.ambience && settings.volume > 0
+	const want = on ? wantBed : null
+	if ((bed?.name ?? null) === want) return
+	try {
+		bed?.playing.stop(BED_FADE_S)
+	} catch {
+		// already stopped
+	}
+	bed = null
+	const c = ctx
+	if (want === null || c === null || master === null || c.state !== 'running')
+		return
+	const own = fileFor(want) !== null
+	if (own && !buffers.has(want)) {
+		load(c, want, syncBed)
+		return
+	}
+	try {
+		bed = {
+			name: want,
+			playing: own ? loopFile(c, want, master) : startBed(c, want, master),
+		}
+	} catch {
+		// no ambience, then
+	}
+}
+
+/** A bed from the sounds/ folder, looped. */
+function loopFile(c: AudioContext, name: Bed, dest: AudioNode): PlayingBed {
+	const src = c.createBufferSource()
+	src.buffer = buffers.get(name)!
+	src.loop = true
+	const gain = c.createGain()
+	gain.gain.setValueAtTime(0, c.currentTime)
+	gain.gain.linearRampToValueAtTime(BED_LEVEL[name], c.currentTime + BED_FADE_S)
+	src.connect(gain).connect(dest)
+	src.start()
+	return {
+		stop(secs) {
+			fadeOut(c, gain.gain, secs)
+			src.stop(c.currentTime + secs + 0.05)
+		},
+	}
+}
+
+/** Which bed plays under the table; null away from it. It starts once audio
+ *  is unlocked by the first tap or key press. */
+export function setAmbience(next: Bed | null): void {
+	wantBed = next
+	syncBed()
 }
 
 // ---------------------------------------------------------------------------

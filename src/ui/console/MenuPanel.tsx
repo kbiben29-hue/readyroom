@@ -1,10 +1,11 @@
 // The menu: an LCARS side panel with everything that is not this turn's next
 // step (docs/ui-lcars.md §4). The head bar keeps Undo, the primary step and the
-// button that opens this. Four groups of big blocks:
+// button that opens this. Five groups of big blocks:
 //
 //   This turn   Orders · Log · the House AI's moves
 //   Look up     Rules · Card list · Shorthand · Deck review
 //   View        card text on or off · Fullscreen · Reveal all (dev only)
+//   Sound       everything · the bridge ambience · how loud
 //   Game        Replay · Settings · New game (online: Previously on…, Hails)
 //
 // A door closes the menu and opens its own panel; a switch stays open, so you
@@ -15,6 +16,7 @@ import { useCallback, useEffect, useRef, type ReactNode } from 'react'
 import { hasBots } from '../../session/opponents'
 import { orderCount } from '../facts'
 import { openReplay } from '../replay'
+import { playCue, setSoundSettings, useSoundSettings } from '../sound'
 import { useGameStore, useProjected, useSession } from '../store'
 import { useViewerLegal } from '../tile/legal'
 import { useConsoleUi, useFreshLog } from './consoleUi'
@@ -46,6 +48,7 @@ function OpenMenu() {
 	const cardText = useGameStore((s) => s.showCardDetails)
 	const revealAll = useGameStore((s) => s.revealAll)
 	const full = useFullscreen()
+	const sound = useSoundSettings()
 	const debug = import.meta.env.DEV || !!import.meta.env.VITE_REVEAL_ALL
 	const store = useGameStore.getState
 
@@ -87,12 +90,14 @@ function OpenMenu() {
 		on: boolean,
 		run: () => void,
 		key?: string,
+		disabled = false,
 	) => (
 		<button
 			type="button"
 			role="switch"
 			aria-checked={on}
 			className="menu-item"
+			disabled={disabled}
 			onClick={run}
 		>
 			<span className="menu-label">{label}</span>
@@ -158,6 +163,34 @@ function OpenMenu() {
 								store().setRevealAll(!revealAll),
 							)}
 					</Group>
+					<Group name="Sound" tone="sound">
+						{toggle('Sound', sound.enabled, () =>
+							setSoundSettings({ enabled: !sound.enabled }),
+						)}
+						{toggle(
+							'Ambience',
+							sound.ambience,
+							() => setSoundSettings({ ambience: !sound.ambience }),
+							undefined,
+							!sound.enabled,
+						)}
+						<label className="menu-item menu-volume">
+							<span>Volume</span>
+							<input
+								type="range"
+								min={0}
+								max={100}
+								step={5}
+								value={Math.round(sound.volume * 100)}
+								disabled={!sound.enabled}
+								onChange={(e) =>
+									setSoundSettings({ volume: Number(e.target.value) / 100 })
+								}
+								onPointerUp={() => playCue('play')}
+								aria-label="Volume"
+							/>
+						</label>
+					</Group>
 					<Group name="Game" tone="game">
 						{online
 							? door('Previously on…', () => store().showRecap())
@@ -182,7 +215,7 @@ function Group({
 	children,
 }: {
 	name: string
-	tone: 'turn' | 'lookup' | 'view' | 'game'
+	tone: 'turn' | 'lookup' | 'view' | 'sound' | 'game'
 	children: ReactNode
 }) {
 	return (

@@ -26,7 +26,7 @@ Goal: Ready Room looks, sounds and feels as finished as Kris's **LotR LCG** (kbi
 | Table        | Felt / scene behind the cards, things drifting in the background                 | Drifting stars behind smoked-glass panels, card shadows; zones are named outlines |
 | Cards        | Fly between deck, hand, table and discard; fanned hand; hold any card to read it | Cards, teams and ships fly between zones; fanned hand; hold any card to read it   |
 | Choices      | The cards themselves, in a tray that tucks away                                  | The cards, piles and tracks themselves, in a window that tucks away               |
-| Sound        | Ambience beds per scene, a tap on every press, sounds for every kind of event    | 15 event sounds and a menu theme; silence the rest of the time                    |
+| Sound        | Ambience beds per scene, a tap on every press, sounds for every kind of event    | Bridge ambience, tenser at Red Alert; a tap on every press; 14 event sounds       |
 | Big moments  | Enemies loom in, shake / hit flash, stamps, parchment story pages, end screens   | Red alert flash; plain end screen                                                 |
 | Toolbar      | A few buttons; the rest in menus                                                 | Undo, the step and Menu; the rest in an LCARS side panel                          |
 
@@ -66,7 +66,7 @@ Goal: Ready Room looks, sounds and feels as finished as Kris's **LotR LCG** (kbi
 
 ## Part 3: Sound and big moments
 
-- [ ] **9. The bridge hums.** Ambience under the game, like Arkham's `src/ui/sound.ts` beds: engine hum, computer
+- [x] **9. The bridge hums.** _(done 2026-12-31; the tap now sounds in the menu and on every card too)_ Ambience under the game, like Arkham's `src/ui/sound.ts` beds: engine hum, computer
       chirps, a far comm voice now and then; a quieter, tenser bed in Red Alert; the theme stays on the title.
       A soft tap on every button or card press. Keep the `sounds/` folder rule (a file named for a moment
       replaces it). Sound on/off and a volume slider in the menu, saved.

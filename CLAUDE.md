@@ -112,6 +112,8 @@ the hosted game.
 `PendingChoice` kind has a renderer (`choice.tsx`: show cards, piles and tracks to tap, not lists). The console (`console/`) is the only layout:
 `ConsoleFit` scales it to phones, tablets and narrow windows, and a phone held upright gets the same
 components stacked (`.console-upright` rules at the end of `console.css`; no separate shell).
+Sound: `sound.ts` (files in `sounds/`, settings), `gameSounds.ts` (which move earns which), `ambience.ts` (the synthesized
+bridge beds).
 Holding any card reads it: `look.ts`, by its `data-look` / `data-look-def` attribute.
 Cards fly between zones (`cardMoves.ts` plans, `cardFlight.tsx` draws; `docs/ui-lcars.md` §1). Online there is no engine state
 (`useRealState()` is null), so anything new must also work from `projected` and `legal`. `online/` holds the online

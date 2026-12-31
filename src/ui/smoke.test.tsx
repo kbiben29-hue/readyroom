@@ -170,6 +170,6 @@ describe('app smoke (jsdom)', () => {
 		act(() => item('Settings').click())
 		const settings = host.querySelector('[aria-label="Settings"]')!
 		expect(settings.textContent).not.toContain('Layout')
-		expect(settings.textContent).toContain('Sound effects')
+		expect(settings.textContent).toContain('Bridge ambience')
 	}, 20_000) // renders the whole card list: slow under a loaded machine
 })

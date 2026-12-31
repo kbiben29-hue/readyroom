@@ -3,8 +3,8 @@
 // cards, one back per card (so no count), (face up only with the spectator's Reveal hands) beside their Draw and
 // Discard; then their pool, ~VP, tracks and missions, with the House AI's
 // latest move; below, everything they have in play at the small size, the
-// way you see a board from across a table. Hold Option (or long-press) to
-// read a card; V, or a click on the band, puts their whole board on screen.
+// way you see a board from across a table. Hold one to
+// read it; V, or a click on the band, puts their whole board on screen.
 
 import { useMemo } from 'react'
 import type { CSSProperties, MouseEvent } from 'react'

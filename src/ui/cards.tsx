@@ -17,7 +17,16 @@
 //   - CardDetail — the hover/click overlay: op list with costs + canPlay reasons
 //   - OpText     — rich operation text (token chips + rules-keyword links)
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import {
+	useEffect,
+	useLayoutEffect,
+	useMemo,
+	useRef,
+	useState,
+	type CSSProperties,
+	type ReactNode,
+} from 'react'
+import { createPortal } from 'react-dom'
 import type { CardDef } from '../data/schema'
 import type { ResourceId, SkillIcon } from '../data/ids'
 import { describeOperation } from '../engine/describe'
@@ -44,8 +53,9 @@ import {
 	useViewerSeat,
 	usePendingChoice,
 	useRealState,
+	type Looked,
 } from './store'
-import { useDefForIid } from './defs'
+import { useDefById, useDefForIid } from './defs'
 import { HIDDEN_DEF } from './projection'
 import { RESOURCE_LABEL } from './format'
 import type { SpecialtyId } from '../data/ids'
@@ -56,10 +66,10 @@ import { glyphMarkup } from './shorthandGlyphs'
 import { ShorthandOp } from './shorthand'
 import { GlyphLegend } from './guide/legend'
 import { linesOfDef } from './guide/glossary'
-import { cardName, withCardNames } from '../data/cardNames'
+import { cardName, cardNameById } from '../data/cardNames'
 import { contextOf, foldReason } from './tile/lines'
 import { BeamedChips, BeamedOnto, beamedHeading } from './beamed'
-import { longPress, type LongPressHandlers } from './console/longPress'
+import { useHoldToLook } from './look'
 
 export type CardSize =
 	'micro' | 'board' | 'hand' | 'preview' | 'review' | 'zoom'
@@ -276,7 +286,26 @@ function linkKeywords(
 }
 
 /** Render an operation's described text with token chips + keyword links. */
-export function OpText({
+export function OpText(props: Parameters<typeof OpTextPart>[0]) {
+	// a card's name in the text can be held to read the card (look.ts)
+	const parts = props.text.split(/\[\[card:([^\]]+)\]\]/)
+	if (parts.length === 1) return <OpTextPart {...props} />
+	return (
+		<>
+			{parts.map((part, i) =>
+				i % 2 === 1 ? (
+					<span key={i} className="card-word" data-look-def={part}>
+						{cardNameById(part)}
+					</span>
+				) : (
+					part !== '' && <OpTextPart key={i} {...props} text={part} />
+				),
+			)}
+		</>
+	)
+}
+
+function OpTextPart({
 	text,
 	onKeyword,
 	plain,
@@ -286,7 +315,7 @@ export function OpText({
 	/** Icons only, no keyword links — for text inside a button or a prompt. */
 	plain?: boolean | undefined
 }) {
-	const parts = withCardNames(text).split(TOKEN_RE)
+	const parts = text.split(TOKEN_RE)
 	// split() with one capture group: odd indices are the tokens. A resource
 	// token takes its count ("2 ", "10+ ", "1/2/3 " before; " x3" after) and
 	// trailing punctuation into one unbreakable group.
@@ -486,8 +515,10 @@ export interface CardFaceProps {
 	onMouseLeave?: (() => void) | undefined
 	/** `data-anchor` for token flights (flight.tsx) — live instances only. */
 	anchor?: string | undefined
-	/** Touch long-press handlers (console/longPress.ts). */
-	press?: LongPressHandlers | undefined
+	/** The live card this face shows, for holding it to read it (look.ts); a
+	 *  face without one reads as its printed card. */
+	look?: CardInstanceId | undefined
+	style?: CSSProperties | undefined
 }
 
 /** A single named "ship" chip used at Locations (docs/ui-spec.md §3). */
@@ -513,7 +544,8 @@ export function CardFace({
 	onMouseEnter,
 	onMouseLeave,
 	anchor,
-	press,
+	look,
+	style,
 }: CardFaceProps) {
 	const classes = [
 		'card',
@@ -576,9 +608,11 @@ export function CardFace({
 		<div
 			className={classes}
 			data-anchor={anchor}
+			data-look={hidden ? undefined : look}
+			data-look-def={hidden || look !== undefined ? undefined : def?.id}
+			style={style}
 			onMouseEnter={onMouseEnter}
 			onMouseLeave={onMouseLeave}
-			{...press}
 		>
 			{body}
 			{/* the action token already shows a spent card; an exhausted card with
@@ -871,6 +905,7 @@ export interface CardSpriteProps {
 	detailOnHover?: boolean | undefined
 	/** Report hover into the shared preview area (default true). */
 	hoverable?: boolean | undefined
+	style?: CSSProperties | undefined
 }
 
 export function CardSprite({
@@ -884,6 +919,7 @@ export function CardSprite({
 	badge,
 	detailOnHover = true,
 	hoverable = true,
+	style,
 }: CardSpriteProps) {
 	const projected = useProjected()
 	const card = projected?.cards[iid]
@@ -912,7 +948,8 @@ export function CardSprite({
 			onMouseEnter={hoverable ? () => setHoverIid(iid) : undefined}
 			onMouseLeave={hoverable ? () => setHoverIid(null) : undefined}
 			anchor={`card:${iid}`}
-			press={hoverable && !isHidden ? longPress(iid) : undefined}
+			look={iid}
+			style={style}
 		/>
 	)
 }
@@ -1062,21 +1099,24 @@ function usePileState(): [
 // CardDetail — the "what can I do and why not" overlay
 // ---------------------------------------------------------------------------
 
+/** The biggest a held card gets, against its 360px layout. */
+const ZOOM_MAX = 1.3
+
 /**
- * Hold Option and hover (or long-press on a touch screen): the card lifts to
- * the middle of the screen at 3× the board size. Hover alone does nothing — the board is dense enough that a
- * preview firing on every pointer move is noise, and it cost a permanent panel
- * in the side column for something wanted a few times a turn.
+ * The card you are reading, big in the middle of the screen: hold any card
+ * down (look.ts), or hold Option and hover one on the table. Hover alone does
+ * nothing: the board is dense enough that a preview firing on every pointer
+ * move is noise.
  *
- * The key is held, never toggled: releasing Option, leaving the window, or
- * hiding the tab all drop it, so the overlay cannot get stuck open after an
- * Option-Tab away.
+ * It is held, never toggled: letting go, leaving the window or hiding the tab
+ * all drop it. It is drawn on the page itself, outside the console's scaled
+ * canvas, so it is as big as the screen allows on every device.
  */
 export function CardZoom() {
+	useHoldToLook()
 	const hoverIid = useHoverIid()
 	const zoomHeld = useZoomHeld()
-	// a card held under a finger (console/longPress.ts) — the touch twin
-	const pressedIid = useGameStore((s) => s.zoomIid)
+	const look = useGameStore((s) => s.look)
 	const setZoomHeld = useGameStore((s) => s.setZoomHeld)
 
 	useEffect(() => {
@@ -1095,16 +1135,70 @@ export function CardZoom() {
 		}
 	}, [setZoomHeld])
 
-	const iid = pressedIid ?? (zoomHeld ? hoverIid : null)
-	if (iid === null) return null
+	const shown =
+		look ?? (zoomHeld && hoverIid !== null ? { iid: hoverIid } : null)
+	return shown === null
+		? null
+		: createPortal(<ZoomedCard shown={shown} />, document.body)
+}
+
+function ZoomedCard({ shown }: { shown: Looked }) {
+	const live = useDefForIid('iid' in shown ? shown.iid : null)
+	const printed = useDefById('def' in shown ? shown.def : '')
+	const def = live ?? printed
+	const layer = useRef<HTMLDivElement>(null)
+	const box = useRef<HTMLDivElement>(null)
+
+	// as big as fits between the safe areas; a long text card shrinks to fit
+	useLayoutEffect(() => {
+		const outer = layer.current
+		const inner = box.current
+		if (outer === null || inner === null) return
+		const fit = () => {
+			const s = getComputedStyle(outer)
+			const room = (size: number, a: string, b: string) =>
+				size - (parseFloat(a) || 0) - (parseFloat(b) || 0)
+			const w = room(outer.clientWidth, s.paddingLeft, s.paddingRight)
+			const h = room(outer.clientHeight, s.paddingTop, s.paddingBottom)
+			if (w <= 0 || h <= 0 || inner.offsetHeight === 0) return
+			const k = Math.min(
+				ZOOM_MAX,
+				w / inner.offsetWidth,
+				h / inner.offsetHeight,
+			)
+			inner.style.setProperty('--zoom', String(k))
+			// the room it takes, so the words beside it sit right next to it
+			inner.style.margin = `${(inner.offsetHeight * (k - 1)) / 2}px ${(inner.offsetWidth * (k - 1)) / 2}px`
+		}
+		fit()
+		if (typeof ResizeObserver === 'undefined') return
+		const seen = new ResizeObserver(fit)
+		seen.observe(outer)
+		seen.observe(inner)
+		return () => seen.disconnect()
+	}, [])
+
 	return (
-		<div className="zoom-layer" role="presentation">
-			<CardSprite
-				iid={iid}
-				size="zoom"
-				detailOnHover={false}
-				hoverable={false}
-			/>
+		<div ref={layer} className="zoom-layer" role="presentation">
+			<div ref={box} className="zoom-card">
+				{'iid' in shown ? (
+					<CardSprite
+						iid={shown.iid}
+						size="zoom"
+						detailOnHover={false}
+						hoverable={false}
+					/>
+				) : (
+					<CardFace def={def} size="zoom" />
+				)}
+			</div>
+			{/* a phone on its side: the card is short, so its words go beside it */}
+			{def !== null && (
+				<div className="zoom-words">
+					<strong>{cardName(def)}</strong>
+					<PrintedText def={def} />
+				</div>
+			)}
 		</div>
 	)
 }

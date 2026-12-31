@@ -27,7 +27,6 @@ import {
 	NeutralZone,
 	PlayerArea,
 } from '../board'
-import { CardZoom } from '../cards'
 import { ChoicePanel } from '../choice'
 import { RecoverableErrorBoundary } from '../errorScreen'
 import { CardFlightLayer } from '../cardFlight'
@@ -74,7 +73,6 @@ export function ConsoleShell({ state }: { state: GameState }) {
 					</div>
 					<PassDeviceBar state={state} />
 					<ChoicePanel />
-					<CardZoom />
 					<CardFlightLayer />
 					<FlightLayer />
 					<BotHistory />

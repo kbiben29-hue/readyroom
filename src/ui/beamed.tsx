@@ -42,6 +42,7 @@ export function BeamedOnto({ host }: { host: CardInstanceId }) {
 			<button
 				type="button"
 				className="beamed-chip"
+				data-look={host}
 				onClick={() => setDetail(host)}
 			>
 				<span className="beamed-name">{label}</span>
@@ -78,6 +79,7 @@ export function BeamedChips({
 						type="button"
 						className="beamed-chip"
 						data-anchor={`card:${b}`}
+						data-look={b}
 						title={`${heading}: ${label}`}
 						aria-label={`${heading}: ${label}`}
 						onClick={(e: MouseEvent) => {

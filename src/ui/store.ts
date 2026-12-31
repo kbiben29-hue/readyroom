@@ -617,6 +617,9 @@ function runSingleAction(iid: CardInstanceId, action: SingleLegalAction): void {
 	s.dispatch(intent)
 }
 
+/** A card held down to read it: one in the game, or a printed one. */
+export type Looked = { iid: CardInstanceId } | { def: string }
+
 export interface GameStore {
 	catalog: CardCatalog | null
 	session: Session | null
@@ -634,9 +637,8 @@ export interface GameStore {
 	/** Option/Alt is down: hovering a card zooms it centre stage. Held-key
 	 *  state, not a toggle — released or blurred, it is false. */
 	zoomHeld: boolean
-	/** A card held under a finger (long press, console/longPress.ts): zoomed
-	 *  until the finger lifts — the touch twin of Option-hover. */
-	zoomIid: CardInstanceId | null
+	/** The card being held down to read it (look.ts), until it is let go. */
+	look: Looked | null
 	destinationDefault: 'DECK_TOP' | 'DISCARD' | null
 	// shell flags
 	rulesOpen: boolean
@@ -722,7 +724,7 @@ export interface GameStore {
 	setDetail: (iid: CardInstanceId | null) => void
 	setHoverIid: (iid: CardInstanceId | null) => void
 	setZoomHeld: (held: boolean) => void
-	setZoomIid: (iid: CardInstanceId | null) => void
+	setLook: (look: Looked | null) => void
 	setDestinationDefault: (d: 'DECK_TOP' | 'DISCARD') => void
 	setRulesOpen: (b: boolean) => void
 	setCardListOpen: (b: boolean) => void
@@ -871,7 +873,7 @@ export const useGameStore = create<GameStore>((set) => ({
 	detailIid: null,
 	hoverIid: null,
 	zoomHeld: false,
-	zoomIid: null,
+	look: null,
 	destinationDefault: null,
 	rulesOpen: false,
 	cardListOpen: false,
@@ -1256,7 +1258,7 @@ export const useGameStore = create<GameStore>((set) => ({
 	setDetail: (iid) => set({ detailIid: iid }),
 	setHoverIid: (iid) => set({ hoverIid: iid }),
 	setZoomHeld: (held) => set({ zoomHeld: held }),
-	setZoomIid: (iid) => set({ zoomIid: iid }),
+	setLook: (look) => set({ look }),
 	setDestinationDefault: (d) => set({ destinationDefault: d }),
 	setRulesOpen: (b) =>
 		b ? useGameStore.getState().openReference('rules') : set({ rulesOpen: b }),

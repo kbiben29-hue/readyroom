@@ -24,7 +24,7 @@ Goal: Ready Room looks, sounds and feels as finished as Kris's **LotR LCG** (kbi
 | Screen       | One stage scaled into the safe area; Arkham has its own upright mode             | Fitted PC console everywhere; an upright phone stacks the same table              |
 | First screen | Title screen with art and mood, box → scenario → mode, decks                     | Goes straight to a toolbar of buttons and a setup form                            |
 | Table        | Felt / scene behind the cards, things drifting in the background                 | Drifting stars behind smoked-glass panels, card shadows; zones are named outlines |
-| Cards        | Fly between deck, hand, table and discard; fanned hand; hold any card to read it | Cards, teams and ships fly between zones; hold + hover zoom only on desktop       |
+| Cards        | Fly between deck, hand, table and discard; fanned hand; hold any card to read it | Cards, teams and ships fly between zones; fanned hand; hold any card to read it   |
 | Choices      | The cards themselves, in a tray that tucks away                                  | Mostly cards, some lists and text buttons                                         |
 | Sound        | Ambience beds per scene, a tap on every press, sounds for every kind of event    | 15 event sounds and a menu theme; silence the rest of the time                    |
 | Big moments  | Enemies loom in, shake / hit flash, stamps, parchment story pages, end screens   | Red alert flash; plain end screen                                                 |
@@ -57,7 +57,7 @@ Goal: Ready Room looks, sounds and feels as finished as Kris's **LotR LCG** (kbi
       difference: Market → hand or fleet, hand → table, played cards → discard, deck → hand when drawing, the
       Market refilling, Away Teams beaming down. This replaces the "no card moves between zones" rule in
       `docs/ui-lcars.md` (say so there). Token flights (`flow.ts`, `flight.tsx`) stay.
-- [ ] **7. Hold any card to read it.** One long-press listener for the whole screen, like LotR's
+- [x] **7. Hold any card to read it.** _(done 2026-12-31; works with the mouse and on card names in the log too)_ One long-press listener for the whole screen, like LotR's
       `src/ui/look.ts`: hold (touch, pen or mouse) any card (table, Market, hand, piles, prompts, log) to see it
       big and readable, with a little buzz on phones. The hand fans like LotR's and keeps its drag to play.
 - [ ] **8. Every choice is cards.** Go through every `PendingChoice` renderer in `src/ui/choice.tsx`: anything still

@@ -1319,25 +1319,71 @@ h3,
 	text-overflow: ellipsis;
 }
 
-/* Option-held zoom: the card lifts out of the board to the middle of the
- * screen at 3×.
+/* Holding a card reads it (look.ts): no callout, no text selection. */
+.card,
+.pb-tile,
+.beamed-chip,
+[data-ship] {
+	-webkit-touch-callout: none;
+	-webkit-user-select: none;
+	user-select: none;
+}
+@media (pointer: coarse) {
+	[data-look],
+	[data-look-def] {
+		-webkit-touch-callout: none;
+		-webkit-user-select: none;
+		user-select: none;
+	}
+}
+
+/* The card being read: held down, or hovered with Option held. It lifts to the
+ * middle of the screen, as big as fits (CardZoom sets --zoom).
  *
  * Top of the stack (above the choice bar at 60, the drawers at 65 and the
  * modals at 68): reading a card is most often exactly what you are doing while
  * a choice is pending, so a prompt covering the zoom defeats the feature. It
  * can sit there safely because `pointer-events: none` means it never
  * intercepts a click — whatever is underneath stays operable, and the zoom is
- * gone the moment Option is released. */
+ * gone the moment it is let go. */
 .zoom-layer {
 	position: fixed;
 	inset: 0;
 	z-index: 100;
-	display: grid;
-	place-items: center;
-	padding: calc(24px + var(--sa-t)) calc(24px + var(--sa-r))
-		calc(24px + var(--sa-b)) calc(24px + var(--sa-l));
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 18px;
+	padding: calc(12px + var(--sa-t)) calc(14px + var(--sa-r))
+		calc(12px + var(--sa-b)) calc(14px + var(--sa-l));
 	pointer-events: none;
 	background: #05050ab8;
+}
+.zoom-card {
+	flex: none;
+	transform: scale(var(--zoom, 1));
+}
+.zoom-words {
+	display: none;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+	.zoom-words {
+		display: block;
+		flex: 0 1 400px;
+		min-width: 0;
+		max-height: 100%;
+		overflow: hidden;
+		padding: 10px 14px;
+		border-left: 5px solid var(--orange);
+		border-radius: 4px;
+		background: #12121c;
+		color: var(--text);
+		font-size: 15px;
+		line-height: 1.4;
+	}
+	.zoom-words strong {
+		font-size: 18px;
+	}
 }
 .zoom-layer .card {
 	box-shadow:

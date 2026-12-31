@@ -71,6 +71,16 @@ function look(): Spots {
 		if (box.w === 0 || box.h === 0) continue
 		// a card whose picture is still loading is stretched by its text
 		if (key.startsWith('card:') && box.h > box.w * 1.5) box.h = box.w * 1.4
+		// a card tilted in the fan: its own size, not the box around the tilt
+		if (el.style.getPropertyValue('--r') !== '' && el.offsetWidth > 0) {
+			const z = zoomOf(el)
+			const w = el.offsetWidth * z
+			const h = Math.min(box.h, el.offsetHeight * z)
+			box.x += (box.w - w) / 2
+			box.y += (box.h - h) / 2
+			box.w = w
+			box.h = h
+		}
 		spots.el.set(key, el)
 		spots.box.set(key, box)
 	}

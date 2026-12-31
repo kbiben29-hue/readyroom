@@ -780,18 +780,22 @@ kbd {
 }
 .dock-fan .hand-row {
 	overflow: visible;
+	justify-content: safe center;
 	gap: 0;
-	padding: 0;
+	/* room for the tilt of the cards at the ends */
+	padding: 0 16px;
 }
 /* Overlap as much as the width needs, never more than the cards' width. */
 .dock-fan .hand-row > .card {
 	flex: none;
+	transform: translateY(var(--y, 0px)) rotate(var(--r, 0deg));
+	transform-origin: 50% 100%;
 	transition: transform 0.18s ease;
 }
 .dock-fan .hand-row > .card + .card {
 	margin-left: clamp(
 		-118px,
-		(100cqw - var(--hand-n) * 156px) / max(1, var(--hand-n) - 1),
+		(100cqw - 32px - var(--hand-n) * 156px) / max(1, var(--hand-n) - 1),
 		8px
 	);
 }
@@ -799,14 +803,18 @@ kbd {
 	z-index: 2;
 }
 .hand-dock:not(.dock-raised) .hand-row > .card-clickable:hover {
-	transform: translateY(-6px);
+	transform: translateY(calc(var(--y, 0px) - 6px)) rotate(var(--r, 0deg));
 }
 .dock-raised .hand-row > .card {
-	transform: translateY(calc(var(--dock-h) - 100% - 10px));
+	transform: translateY(calc(var(--dock-h) - 100% - 14px + var(--y, 0px)))
+		rotate(var(--r, 0deg));
 	box-shadow: 0 -8px 26px #000b;
 }
-.dock-raised .hand-row > .card:hover {
-	transform: translateY(calc(var(--dock-h) - 100% - 18px));
+/* the card you point at straightens and comes forward */
+@media (hover: hover) {
+	.dock-raised .hand-row > .card:hover {
+		transform: translateY(calc(var(--dock-h) - 100% - 20px)) scale(1.06);
+	}
 }
 @media (prefers-reduced-motion: reduce) {
 	.dock-fan .hand-row > .card {
@@ -894,13 +902,6 @@ kbd {
 /* ------------------------------------------------------------ hand-offs */
 .console .pass-bar {
 	bottom: calc(var(--dock-h) + 16px + var(--sa-b));
-}
-
-/* Long press reads a card (console/longPress.ts): no callout or selection. */
-.console .card {
-	-webkit-touch-callout: none;
-	-webkit-user-select: none;
-	user-select: none;
 }
 
 /* Small screens: same rows, columns and hand dock as the PC, fitted as a unit. */

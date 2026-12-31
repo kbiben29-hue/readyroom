@@ -6,7 +6,7 @@
 // (React rules even though the react-hooks linter plugin is not configured).
 
 import { onHandPointerDown } from './handDrag'
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import type { GameState } from '../engine/state'
 import { zoneKey, player } from '../engine/state'
 import { dutyOfficerSlots } from '../engine/dutyOfficers'
@@ -729,6 +729,16 @@ function listedPlays(legal: readonly Intent[], iid: CardInstanceId) {
 	}
 }
 
+/** A card's place in the fanned hand: its tilt, and how far the ends dip
+ *  (`.dock-fan` in console.css). */
+function fanned(i: number, n: number): CSSProperties {
+	const off = i - (n - 1) / 2
+	return {
+		'--r': `${(off * Math.min(2.5, 12 / n)).toFixed(2)}deg`,
+		'--y': `${Math.min(12, Math.abs(off) ** 1.6 * 1.2).toFixed(1)}px`,
+	} as CSSProperties
+}
+
 export function Hand({ seat }: { seat: Seat }) {
 	const state = useStateGame()
 	// Legality must be evaluated on the real engine state — the projected view
@@ -759,9 +769,10 @@ export function Hand({ seat }: { seat: Seat }) {
 				// drag a card up onto the table to play it (handDrag.ts)
 				onPointerDown={mine ? onHandPointerDown : undefined}
 			>
-				{iids.map((iid) => {
+				{iids.map((iid, i) => {
 					const card = state.cards[iid]
 					if (card === undefined) return null
+					const style = fanned(i, iids.length)
 					if (card.def === HIDDEN_DEF) {
 						return (
 							<CardSprite
@@ -769,6 +780,7 @@ export function Hand({ seat }: { seat: Seat }) {
 								iid={iid}
 								size="hand"
 								detailOnHover={false}
+								style={style}
 							/>
 						)
 					}
@@ -797,6 +809,7 @@ export function Hand({ seat }: { seat: Seat }) {
 							dimmed={dimmed}
 							reason={reason}
 							onClick={() => useGameStore.getState().cardClicked(iid)}
+							style={style}
 						/>
 					)
 				})}

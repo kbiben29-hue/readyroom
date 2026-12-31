@@ -10,7 +10,7 @@ import { zoneKey } from '../../engine/state'
 import App from '../App'
 import { useGameStore } from '../store'
 import { useConsoleUi } from './consoleUi'
-import { HOLD_MS } from './longPress'
+import { HOLD_MS } from '../look'
 
 function config(): SetupConfig {
 	return {
@@ -297,6 +297,64 @@ describe('console across the table', () => {
 		expect(orders()).not.toBeNull()
 	})
 
+	it('any card can be held with the mouse, and a card name in the log too', () => {
+		vi.useFakeTimers()
+		try {
+			const host = renderGame()
+			const fire = (el: Element, type: string, x = 20) =>
+				act(() => {
+					el.dispatchEvent(
+						new PointerEvent(type, {
+							bubbles: true,
+							isPrimary: true,
+							pointerType: 'mouse',
+							clientX: x,
+							clientY: 20,
+						}),
+					)
+				})
+			const wait = () =>
+				act(() => {
+					vi.advanceTimersByTime(HOLD_MS + 20)
+				})
+			const zoom = () => document.querySelector('.zoom-layer')
+			const card = host.querySelector('.hand-row .card') as HTMLElement
+			fire(card, 'pointerdown')
+			wait()
+			expect(zoom()).not.toBeNull()
+			fire(card, 'pointerup')
+			expect(zoom()).toBeNull()
+
+			// moving first is a drag
+			fire(card, 'pointerdown')
+			fire(card, 'pointermove', 60)
+			wait()
+			expect(zoom()).toBeNull()
+			fire(card, 'pointerup', 60)
+
+			// the opponent's hand stays secret
+			const state = useGameStore.getState().projected!
+			const theirs = state.zones[zoneKey({ k: 'HAND', seat: 1 })]![0]!
+			const secret = document.createElement('div')
+			secret.dataset.look = theirs
+			host.appendChild(secret)
+			fire(secret, 'pointerdown')
+			wait()
+			expect(zoom()).toBeNull()
+			fire(secret, 'pointerup')
+
+			const word = document.createElement('span')
+			word.dataset.lookDef = useGameStore.getState().catalog!.defs[0]!.id
+			host.appendChild(word)
+			fire(word, 'pointerdown')
+			wait()
+			expect(zoom()).not.toBeNull()
+			fire(word, 'pointerup')
+		} finally {
+			vi.useRealTimers()
+		}
+	})
+
 	it('a long press zooms a card until the finger lifts, and swallows the tap', () => {
 		vi.useFakeTimers()
 		try {
@@ -307,6 +365,7 @@ describe('console across the table', () => {
 					card.dispatchEvent(
 						new PointerEvent(type, {
 							bubbles: true,
+							isPrimary: true,
 							pointerType: 'touch',
 							clientX: 20,
 							clientY: 20,

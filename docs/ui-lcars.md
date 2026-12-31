@@ -156,8 +156,8 @@ What the layout follows:
 - **The opponent is across the table.** A band along the top in their seat colour: their hand as
   face-down cards, one back per card (face up only with the spectator's Reveal hands), their Draw and
   Discard, their pool, ~VP, the read-outs of their tracks, missions and Incidents, the House AI's
-  latest move, and every card they have in play at the small size, grouped by zone. Hold Option
-  (or long-press) to read one. It replaced a side column of counts — "hand 5, fleet 2" told you
+  latest move, and every card they have in play at the small size, grouped by zone. Hold
+  one to read it. It replaced a side column of counts — "hand 5, fleet 2" told you
   nothing about what they could do.
 - **The decks are on the table.** Every deck and pile is drawn as a small stack of backs with its
   count as a badge on the corner (`DeckBack`); an empty pile is only its faint outline. Each Market
@@ -178,7 +178,8 @@ What the layout follows:
   the name band, enough to see what you hold, with unplayable cards dimmed as always — and lifts
   to full size over your area when you point at it, focus it or tap it (the first tap on a lowered
   hand only lifts it). **H** pins it up and lets it drop. It lifts straight up and never sideways,
-  so a double click lands on the same card. It used to float over the bottom-right of the board at
+  so a double click lands on the same card. The cards fan: each tilts a little and the ends dip
+  (`fanned` in `board.tsx`), and the one you point at in the raised hand straightens. It used to float over the bottom-right of the board at
   full size and covered most of your area.
 - **Three layers open only on request.** The hand (above), the opponent **on screen** (**V**, or a
   click on the band: their full area and crew console at your card size, framed like the main
@@ -189,28 +190,32 @@ What the layout follows:
   widths plus the measured fixed parts (353px) must fit. It runs from 84px (below that the table
   scrolls) to 132px — about 104px on a 1470×840 laptop and 85px on a 1180×760 iPad, where the old
   layout had 94px cards and still scrolled. The hand keeps its 156px.
-- **Zoom is held, not hovered.** Hovering a card does nothing on its own; hold **Option** and the
-  hovered card lifts to the middle of the screen at 360×504, over a dimmed board. On a touch
-  screen, hold a finger on the card for half a second; the tap that ends the press is swallowed,
-  so reading a card never also plays it. The overlay is `pointer-events: none` and sits above
-  everything, the choice bar included, because reading a card is usually what you are doing while a
-  choice is pending. Releasing the key, lifting the finger, leaving the window or hiding the tab
-  drop it.
+- **Hold any card to read it.** Hold it for half a second with a finger, a pen or the mouse, and it
+  shows big in the middle of the screen until you let go, with a small buzz on phones that can.
+  Hovering alone does nothing; **Option** and hover also works on the table. `ui/look.ts` is one
+  listener for the whole page: anything that stands for a card carries `data-look` (its instance id)
+  or `data-look-def` (its def id), so new surfaces only need the attribute. `CardFace` and the card
+  names `OpText` writes (log, prompts, AI moves) have it already. A card you may not see never opens.
+  Moving first is a scroll or a drag; the click that ends a hold is swallowed, so reading a card never
+  also plays it; a hand card can still be dragged out of a hold. The big card is drawn on the page, not
+  in the scaled canvas, as large as fits inside the safe areas; on a phone held sideways its printed
+  words stand beside it. The layer is `pointer-events: none` and above everything, the choice bar
+  included, because reading a card is usually what you are doing while a choice is pending.
 - **Fullscreen** (**F**, or the menu) takes the whole document fullscreen, which wins back the
   browser's ~90px on a laptop. It is offered only where it works and helps: not on an iPhone, not
   in the desktop app, not when the app runs from the home screen (which has no browser chrome to
   begin with — the way to play on an iPad).
 
-| Key        | Does                                 |
-| ---------- | ------------------------------------ |
-| O          | Orders: every legal move in one list |
-| H          | pin the hand up / let it drop        |
-| V          | the opponent on screen               |
-| L          | the log drawer                       |
-| F          | fullscreen                           |
-| Option     | hold over a card to zoom it          |
-| Esc        | close the topmost layer              |
-| long press | (touch) zoom a card until you let go |
+| Key    | Does                                 |
+| ------ | ------------------------------------ |
+| O      | Orders: every legal move in one list |
+| H      | pin the hand up / let it drop        |
+| V      | the opponent on screen               |
+| L      | the log drawer                       |
+| F      | fullscreen                           |
+| Option | hold over a card to zoom it          |
+| Esc    | close the topmost layer              |
+| hold   | hold a card to read it               |
 
 Shortcuts are bare keys: none fires with Cmd, Ctrl or Option held, on auto-repeat, or while you
 type in a field (`console/useShortcut.ts`).

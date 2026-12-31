@@ -25,7 +25,7 @@ import {
 	useCatalog,
 	undoPolicyLabel,
 } from './store'
-import { CardDetailHost, PileBrowserHost } from './cards'
+import { CardDetailHost, CardZoom, PileBrowserHost } from './cards'
 import { RulesDrawer, CardListPanel } from './rules'
 import { DeckReview } from './deckReview'
 import { isDesktop, openCardDatabase } from '../desktop/bridge'
@@ -199,6 +199,7 @@ function Overlays({
 			)}
 			{settingsOpen && <SettingsPanel onClose={() => setSettingsOpen(false)} />}
 			<RedAlertFlash />
+			<CardZoom />
 		</>
 	)
 }

@@ -137,6 +137,7 @@ function LogRow({
 	return (
 		<div
 			className={`log-row log-${entry.kind.toLowerCase()}${fresh ? ' log-fresh' : ''}`}
+			data-look={entry.iid}
 			onClick={
 				entry.iid !== undefined ? () => setDetail(entry.iid!) : undefined
 			}

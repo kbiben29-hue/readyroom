@@ -547,6 +547,8 @@ export function CardTile(props: CardTileProps) {
 			<article
 				className={classes}
 				data-iid={iid}
+				data-look={iid}
+				data-look-def={iid === undefined ? def.id : undefined}
 				title={cand.disabledReason}
 				{...(pickable ? { 'aria-label': `${cardName(def)}, candidate` } : {})}
 				{...tileProps}

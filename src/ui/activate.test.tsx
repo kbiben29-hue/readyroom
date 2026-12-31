@@ -378,15 +378,15 @@ describe('deployed-card activation (ui wiring)', () => {
 		act(() => {
 			useGameStore.getState().setHoverIid(ent)
 		})
-		expect(host.querySelector('.zoom-layer')).toBeNull()
+		expect(document.querySelector('.zoom-layer')).toBeNull()
 
 		act(() => {
 			window.dispatchEvent(
 				new KeyboardEvent('keydown', { key: 'Alt', altKey: true }),
 			)
 		})
-		expect(host.querySelector('.zoom-layer')).not.toBeNull()
-		expect(host.querySelector('.card-zoom')).not.toBeNull()
+		expect(document.querySelector('.zoom-layer')).not.toBeNull()
+		expect(document.querySelector('.card-zoom')).not.toBeNull()
 
 		// Releasing the key drops it, and so does losing the window (Option-Tab).
 		act(() => {
@@ -394,18 +394,18 @@ describe('deployed-card activation (ui wiring)', () => {
 				new KeyboardEvent('keyup', { key: 'Alt', altKey: false }),
 			)
 		})
-		expect(host.querySelector('.zoom-layer')).toBeNull()
+		expect(document.querySelector('.zoom-layer')).toBeNull()
 
 		act(() => {
 			window.dispatchEvent(
 				new KeyboardEvent('keydown', { key: 'Alt', altKey: true }),
 			)
 		})
-		expect(host.querySelector('.zoom-layer')).not.toBeNull()
+		expect(document.querySelector('.zoom-layer')).not.toBeNull()
 		act(() => {
 			window.dispatchEvent(new Event('blur'))
 		})
-		expect(host.querySelector('.zoom-layer')).toBeNull()
+		expect(document.querySelector('.zoom-layer')).toBeNull()
 
 		// Option held but nothing hovered shows nothing.
 		act(() => {
@@ -414,7 +414,7 @@ describe('deployed-card activation (ui wiring)', () => {
 			)
 			useGameStore.getState().setHoverIid(null)
 		})
-		expect(host.querySelector('.zoom-layer')).toBeNull()
+		expect(document.querySelector('.zoom-layer')).toBeNull()
 	})
 })
 

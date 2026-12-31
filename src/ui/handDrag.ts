@@ -19,6 +19,7 @@ import { useGameStore } from './store'
 
 /** Movement (screen px) before a press becomes a drag. */
 const DRAG_START_PX = 10
+const DRAG_WHILE_READING_PX = 32
 
 export function onHandPointerDown(e: ReactPointerEvent): void {
 	if (e.button !== 0) return
@@ -52,7 +53,11 @@ export function onHandPointerDown(e: ReactPointerEvent): void {
 		ghost.removeAttribute('data-anchor')
 		ghost.classList.add('drag-ghost')
 		const w = Math.max(90, Math.min(200, r.width * 1.15))
-		const h = r.width > 0 ? (r.height / r.width) * w : w * 1.4
+		// its own shape, not the box around a card tilted in the fan
+		const h =
+			cardEl.offsetWidth > 0
+				? (cardEl.offsetHeight / cardEl.offsetWidth) * w
+				: w * 1.4
 		grabX = w / 2
 		grabY = h * 0.35
 		// inline, so no card style from the board can move or hide the copy
@@ -96,8 +101,11 @@ export function onHandPointerDown(e: ReactPointerEvent): void {
 	const move = (ev: PointerEvent) => {
 		if (ev.pointerId !== pointerId) return
 		if (ghost === null) {
-			if (Math.hypot(ev.clientX - startX, ev.clientY - startY) < DRAG_START_PX)
-				return
+			// reading the card (look.ts): a trembling finger is not a drag yet
+			const reading = useGameStore.getState().look !== null
+			const far = Math.hypot(ev.clientX - startX, ev.clientY - startY)
+			if (far < (reading ? DRAG_WHILE_READING_PX : DRAG_START_PX)) return
+			if (reading) useGameStore.getState().setLook(null)
 			begin()
 		}
 		place(ev.clientX, ev.clientY)
